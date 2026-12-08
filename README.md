@@ -332,6 +332,12 @@ ComfyUI can have the GPU back between generations.
 
 ### Optional: footage tools
 
+<div align="center">
+
+[![Video Title](https://img.youtube.com/vi/q5BQo4btJgc/0.jpg)](https://www.youtube.com/watch?v=q5BQo4btJgc)
+
+</div>
+
 For working from a real green screen shot: solve the real camera, then stand
 the keyed actor in your set so he casts his own shadow. Skip this if you
 build every shot from scratch. **Nothing else in On-Set Studio needs it.**
