@@ -9,15 +9,15 @@ name = "comfyui-on-set-studio"
 #
 # Written for a SKIMMER, not for somebody who already cares. It names the
 # outputs on purpose: depth, normal, canny and OpenPose are words a ComfyUI
-# user recognises instantly, and reading them is what makes the tool click.
+# user recognizes instantly, and reading them is what makes the tool click.
 # "Virtual soundstage" is a better line, and it belongs in the README where
-# there is room to earn it. A listing has a different job: be recognised.
+# there is room to earn it. A listing has a different job: be recognized.
 #
 # FRONT-LOADED because the Manager truncates. Assume only the first sixty
 # characters survive on a narrow window, and say what it is before the comma.
 description = "A browser-based 3D scene editor for ComfyUI. Pose Mixamo characters, build the set, rig lights and work the camera, then export aligned depth, normal, canny, OpenPose and BBOX passes with scene JSON."
 
-version = "1.0.2"
+version = "1.1.0"
 
 license = { file = "LICENSE" }
 
@@ -35,6 +35,14 @@ requires-python = ">=3.9"
 # function, are tried in sequence, and are only reached when the Plate Cache
 # node is handed a video_path rather than an image batch. Neither is needed to
 # install or run anything.
+#
+# 1.1.0: still true with the new nodes. Body Track, Card Frames and Sapiens2
+# use ComfyUI's own model code (and Sapiens2 the ComfyUI-Sapiens2 pack, which
+# the user installs). The footage nodes run CorridorKey 2.0 and COLMAP from
+# their OWN folders and venvs as separate programs, and call ffmpeg the same
+# way, so none of their packages ever enters ComfyUI's environment. The
+# COLMAP node tries cv2, then SciPy, to split the actor's matte into pieces,
+# and uses the whole matte when neither is there.
 #
 # Do not add them "to be safe". Listing an optional dependency forces it on
 # every user and is exactly how custom nodes end up fighting each other's pip
