@@ -2,7 +2,7 @@
 
 Reference material for a language model assisting somebody who is using
 On-Set Studio. It describes what the controls are, where they are, and how to
-do things with them.
+do things with them. Written for On-Set Studio 1.1.0.
 
 ---
 
@@ -13,29 +13,33 @@ do things with them.
 - Read this first, you are the intended reader
 - Maintenance, for whoever updates this file next
 - Where things are on screen `[DERIVED]`
-- Before anything works: the Mixamo gate `[AUTHORED]`
+- Getting a character on screen `[AUTHORED]`
 - The order of operations `[AUTHORED]`
 - Two warnings to give freely `[AUTHORED]`
-- ComfyUI: the three nodes `[DERIVED]`
+- ComfyUI: the nodes `[DERIVED]`
 - What plates are for `[AUTHORED]`
 - What the stage box is for `[AUTHORED]`
 
-**Reference: panels and controls**
-- The Scene tab `[DERIVED from mixamo-ui-v78]`
+**Reference: tabs and controls**
+- The status strip and Find `[DERIVED from strip-v2]`
+- The SCENE tab `[DERIVED from mixamo-ui-v88, groundplan-ui-v1]`
 - The send `[AUTHORED + DERIVED]`
-- The Settings tab `[DERIVED from settings-v103]`
-- The Environment tab `[DERIVED from environment-v88]`
-- The Character tab `[DERIVED from character-v78]`
-- The Timeline `[DERIVED from timeline-v81]`
-- The GRIP tab `[DERIVED from grip-v92]`
-- The Track Inspector `[DERIVED from track-inspector-v91]`
+- The OUTPUT tab `[DERIVED from settings-v112]`
+- The ENVIRONMENT tab `[DERIVED from environment-v107]`
+- The CHARACTER tab `[DERIVED from character-v81, cast-v1]`
+- The LIGHTING tab `[DERIVED from lighting-v3]`
+- The GRIP tab `[DERIVED from grip-v97]`
+- The Track Inspector `[DERIVED from track-inspector-v93]`
+- The FOOTAGE tab `[DERIVED from footage-v3]`
+- The Timeline `[DERIVED from timeline-v86]`
 
 **The right-edge inspectors**
-- Object inspector `[DERIVED from env-inspector-v108]`
+- Object inspector `[DERIVED from env-inspector-v109]`
 - Static light inspector `[DERIVED from static-inspector-v9]`
-- Side-character inspector `[DERIVED from extrachar-inspector-v89]`
-- Main character inspector `[DERIVED from char-inspector-v44]`
-- Hand and joint inspector `[DERIVED from inspector-v60]`
+- Camera Director block window `[DERIVED from camblock-inspector-v2]`
+- Side-character inspector `[DERIVED from extrachar-inspector-v90]`
+- Main character inspector `[DERIVED from char-inspector-v45]`
+- Hand and joint inspector `[DERIVED from inspector-v61]`
 - Splat inspector `[DERIVED from splat-inspector-v4]`
 
 **Recipes**
@@ -47,11 +51,14 @@ do things with them.
 - Recipe: animate with a Mixamo clip
 - Recipe: generate original motion with ARDY
 - Recipe: make a camera move
+- Recipe: let the Camera Director build a move
 - Recipe: make the camera ride a subject
 - Recipe: light a scene
+- Recipe: light with the sun
 - Recipe: use lights from more than one shot at once
 - Recipe: match a shot to a photograph
 - Recipe: use a video as a plate
+- Recipe: put a filmed actor into a set
 - Recipe: choose what gets sent, and send it
 - Recipe: save and reload work
 
@@ -82,7 +89,7 @@ and where that panel lives. "Open the Scene tab on the left" is useful.
 "Enable Mixamo" alone is not.
 
 **Answer only from what is written here.** If a control, a setting or a
-behaviour is not in this document, do not describe it. Do not infer a control
+behavior is not in this document, do not describe it. Do not infer a control
 name from what a feature would probably be called, do not assume On-Set
 Studio works like another 3D tool, and do not fill a gap with something
 plausible. Say: "That is not covered in what I have on On-Set Studio."
@@ -128,26 +135,39 @@ Compare, and re-derive only what has moved.
 
 ```
 Derived from:
-  editor.ts                editor-v354
-  App.tsx                  app-v60
-  SettingsPanel            settings-v103
-  MixamoPanel              mixamo-ui-v78
-  EnvironmentPanel         environment-v88
-  CharacterPanel           character-v78
-  GripPanel                grip-v92
-  TimelinePanel            timeline-v81
-  EnvInspector             env-inspector-v108
+  editor.ts                editor-v399
+  App.tsx                  app-v67
+  StatusStrip              strip-v2
+  Shell                    shell-v5
+  SettingsPanel            settings-v112
+  MixamoPanel              mixamo-ui-v88
+  GroundPlanPanel          groundplan-ui-v1
+  SceneList                scene-list-v1
+  EnvironmentPanel         environment-v107
+  CharacterPanel           character-v81
+  CharacterCast            cast-v1
+  LightingPanel            lighting-v3
+  GripPanel                grip-v97
+  FootagePanel             footage-v3
+  TimelinePanel            timeline-v86
+  EnvInspector             env-inspector-v109
   StaticInspector          static-inspector-v9
-  TrackInspector           track-inspector-v91
-  ExtraCharInspector       extrachar-inspector-v89
-  CharInspector            char-inspector-v44
-  HandInspector            inspector-v60
+  CameraBlockInspector     camblock-inspector-v2
+  TrackInspector           track-inspector-v93
+  ExtraCharInspector       extrachar-inspector-v90
+  CharInspector            char-inspector-v45
+  HandInspector            inspector-v61
   SplatInspector           splat-inspector-v4
-  nodes.py                 nodes-v10
+  nodes.py                 nodes-v21
+  onset_bodytrack.py       bodytrack-v7
+  onset_sapiens.py         sapiens-v5
+  onset_corridorkey.py     corridorkey-v5
+  onset_colmap.py          colmap-solve-v9
+  onset_actorcard.py       actor-card-v6
 ```
 
 For `[AUTHORED]` content the trigger is different: CHANGELOG.md records what
-changed for a user in each release. If a release changed behaviour a recipe
+changed for a user in each release. If a release changed behavior a recipe
 depends on, that recipe needs a human answer, not a regeneration.
 
 ---
@@ -157,53 +177,66 @@ depends on, that recipe needs a human answer, not a regeneration.
 On-Set Studio is one browser page. The 3D viewport fills it, and panels dock
 around the edges.
 
-**The left edge** carries a vertical ladder of tabs, each opening a panel.
-From the bottom up: `SETTINGS`, `SCENE`, `ENVIRONMENT`, `CHARACTER`, `GRIP`.
-Click a tab to open its panel, click again to close it. Only one panel per tab
-is open at a time and the panels scroll if they are taller than the window.
+**The top edge** carries the status strip, the full width of the window. It
+is described in its own section below. Just under it, in the middle of the
+window, is the green **`SEND TO COMFYUI`** button. While a send runs it reads
+**`STOP SENDING`**.
+
+**The left side** carries one column of numbered tabs, at the top left. From
+the top: `SCENE` 01, `ENVIRONMENT` 02, `CHARACTER` 03, `LIGHTING` 04, `GRIP`
+05, `FOOTAGE` 06, `OUTPUT` 07. They are numbered in the order a shot is
+built. Click a tab to open its panel beside the column; click again, or the
+panel's close button, to close it. Only the open tab is filled with its
+color; a closed tab carries a small square of it. Some panels have pages,
+picked by names across the top of the panel. A panel taller than the window
+scrolls. On a short window the tabs tighten, and only then scroll.
 
 **The right edge** carries context inspectors. These are not tabs: they appear
 when something is selected and disappear when it is not. Which one appears
 depends on what you selected. Each has an `✕` that hides the panel without
 deselecting.
 
-**The top right corner** carries, from the top: a `♥ Support development`
-button, a version button that also reports issues, and an FPS readout.
+**The View Finder** is the camera's picture, docked on the right. Its header
+has **`⧉`**, which pops it out into its own window at full size for a second
+monitor (double-click that window for full screen). A strip under the picture
+shows what Output 1 to 4 are set to, Frame or Video; clicking the strip opens
+the OUTPUT tab. The red capture button at the end of that strip saves the
+chosen outputs as images on disk without sending them.
 
 **The bottom** carries the transport controls, plus buttons for `Ortho Views`
-and `Timeline`, and a `View Finder` toggle when applicable.
+and `Timeline`.
+
+**The CHARACTER and GRIP tabs glow** while `SHOW BOXES` or `SHOT MODE` is on,
+open or closed. Either mode changes what a click in the viewport picks.
 
 ---
 
-## Before anything works: the Mixamo gate `[AUTHORED]`
+## Getting a character on screen `[AUTHORED]`
 
-**This is the single most important thing in this document.** A new user who
-does not know it concludes the tool is broken.
+**On-Set Studio does not ship with a character**, because Mixamo's models are
+Adobe's to distribute. The user downloads their own free from mixamo.com. The
+`X Bot` and `Y Bot` figures are the recommended starting point. If an
+`X Bot.fbx` or `Y Bot.fbx` is already in the editor's `models` folder, it
+loads automatically at startup.
 
-When On-Set Studio opens, or after a refresh, it shows the **Scene** tab, and
-**most of that tab is greyed out**. It stays greyed out until a character
-model is loaded and switched on. The Scene tab is not the only thing gated:
-the grid and the green screen backdrop are behind the same gate.
+The figure is switched on in the **CHARACTER** tab, on its **Cast** page:
 
-The sequence is:
+1. Open the **`CHARACTER`** tab (03) on the left. It opens on the `Cast` page.
+2. Press `Import FBX…` and choose a Mixamo-rigged FBX, unless one is already
+   in the `models` folder.
+3. Under `Mixamo`, press the button that reads `Off`. It changes to `On`.
 
-1. Open the **Scene** tab on the left.
-2. Click `Import FBX…` and choose a Mixamo-rigged FBX. **On-Set Studio does
-   not ship with a character**, because Mixamo's models are Adobe's to
-   distribute. The user downloads their own free from mixamo.com. The `X Bot`
-   and `Y Bot` figures are the recommended starting point. If an `X Bot.fbx`
-   or `Y Bot.fbx` is already in the editor's `models` folder, it loads
-   automatically at startup and this step is already done.
-3. Click the button at the **top right of the Scene panel** that reads `Off`.
-   It changes to `On`.
+The figure appears.
 
-The figure appears and the Scene tab comes to life.
+**What works with no figure:** almost everything. The set, the grid, the
+backdrops, lighting, the camera and the footage tools all work with nobody
+loaded. Only `Pose` and `Characters` on the Cast page gray out, each with the
+line `Needs the figure: turn Mixamo On.`
 
-**What still works without doing this:** the Environment tab. Objects can be
-imported and placed with no character present. Everything else waits.
-
-If somebody reports that the Scene tab is dead, that grid options are missing,
-or that green screen is unavailable, this is the answer, every time.
+If somebody reports that posing or adding characters is grayed out, this is
+the answer. In 1.0.0 the switch lived at the top of the SCENE tab and most of
+that tab was grayed out without it; that is no longer so, and an older answer
+pointing there is out of date.
 
 ---
 
@@ -245,11 +278,12 @@ Both of these are worth volunteering, not just answering when asked.
 
 ---
 
-## ComfyUI: the three nodes `[DERIVED]`
+## ComfyUI: the nodes `[DERIVED]`
 
-On-Set Studio installs as a ComfyUI custom node. Three nodes ship with it, and
+On-Set Studio installs as a ComfyUI custom node. Ten nodes ship with it, and
 every display name begins "On-Set Studio" so one search in the Add Node menu
-finds the whole set. All three are in the `On-Set Studio` category.
+finds the whole set. Most are in the `On-Set Studio` category; the four
+footage nodes are in `On-Set Studio/Footage`. Only the first is needed.
 
 ### Node: `On-Set Studio`
 
@@ -259,9 +293,10 @@ sent.
 **Input:** `session`, a text field defaulting to `default`. Label a session
 here before opening the editor if more than one editor is in use.
 
-**Opening the editor:** the node has an **`Open On-Set UI`** button. It
-launches the editor in a new browser tab. That is the whole installation
-story: add the node, press the button.
+**Buttons on the node:** **`Open On-Set UI`** launches the editor in a new
+browser tab. That is the whole installation story: add the node, press the
+button. **`Check last send`** shows what the node holds from the last send:
+still or clip, frames, fps, seconds, size, and what rides each output.
 
 **Outputs, in order:**
 
@@ -274,7 +309,7 @@ story: add the node, press the button.
 | `slot_labels` | STRING | JSON naming what is on each of the four slots |
 | `openpose_json` | STRING | OpenPose keypoints, for nodes that take them directly |
 
-**Which map rides which slot is chosen in the editor's Settings tab, not
+**Which map rides which slot is chosen in the editor's OUTPUT tab, not
 here.** The socket count, order and types never change, so a saved workflow
 never breaks when the routing changes. `slot_labels` reports the current
 routing so a workflow can check what it is receiving.
@@ -311,7 +346,73 @@ and the requested shape differs from the source.
 **Outputs:** `plate_name`, `frame_count`, `fps`.
 
 Baked plates land in `ComfyUI/output/on_set_studio/plate_cache/` and appear in
-the editor, in the inspector for a selected plate object.
+the editor, in the inspector for a selected plate object, and in the FOOTAGE
+tab's pickers.
+
+### The footage nodes
+
+For putting a filmed actor into a set. **All optional**, and each needs
+outside tools installed on its own (the README's "Optional: footage tools"
+says how): ffmpeg and ffprobe for all of them, CorridorKey 2.0 for the keyer,
+COLMAP through pycolmap for the solve. Without those tools the nodes still
+appear; running one names everything missing in one message. See the recipe
+"put a filmed actor into a set" for the order.
+
+| node | inputs that matter | outputs |
+|---|---|---|
+| `On-Set Studio -- CorridorKey: Key a Clip` | `clip_path`, `input_colour` (what the camera recorded), `output`, `hint`, `hint_prompt`, `corridorkey_folder`, `rerun`, `reuse`; optional `hint_mask` | `result_folder`, `preview`, `report` |
+| `On-Set Studio -- CorridorKey: Load Result` | `result_folder`, `start_frame`, `frame_count`, `every_nth`, `max_long_edge`, `background` | `images`, `mask`, `fps`, `frame_count`, `report` |
+| `On-Set Studio -- COLMAP: Solve Camera` | `ck_result_folder`, `colmap_folder`, `lens_mm` (0 = unknown, it finds the lens), `sensor_width_mm`, `refine_lens`, `rerun` | `solve_folder`, `preview`, `report` |
+| `On-Set Studio -- Actor Card Bake` | `ck_result_folder`, `name`, `max_width`, `overwrite`, `contact_width`; optional `pose_keypoints` | `card_name`, `frame_count`, `report` |
+
+**The keyer keys once and reuses the saved key** after that, for the same clip
+and settings. It also has a picture on the node where a box can be dragged to
+key only what is inside it. For an Actor card, set its `output` to
+`EXR, linear (for compositing)`.
+
+**The solve's report starts with its verdict**: GOOD, USABLE or POOR. The
+solve is saved under ComfyUI's `output/colmap/` folder, and its `solve.json`
+is what the editor loads.
+
+### Node: `On-Set Studio -- Body Track`
+
+Tracks the filmed actor's 3D body through the Actor card's frames, with SAM 3D
+Body (ComfyUI's own), and saves the track for the editor's stand-in body.
+
+**Inputs:** `sam3d_body_model` (from ComfyUI's `Load SAM3D Body Model` node),
+`actor_card`, `fov_h` (the camera solve's horizontal field of view),
+`background`, `use_matte_as_mask`, `hand_refinement`, `smoothing`,
+`smoothing_window`, `first_frame`, `frame_count`, `name`; optional `images`,
+`matte_offset`, `track_data`, `people`.
+
+**Outputs:** `preview`, `mhr_pose_data`, `report`.
+
+Needs a ComfyUI recent enough to include SAM 3D Body, with its model in
+`models/detection`. Tested on ComfyUI 0.45.0. It uses parts of ComfyUI's own
+code, so if it breaks after a ComfyUI update, that is the first thing to
+suspect and worth reporting.
+
+**Several people on one card:** wire **`On-Set Studio -- Card Frames`** (its
+`actor_card` set to the same card; outputs `images`, `matte`, `frame_count`)
+into ComfyUI's **Run SAM3 Video Track** with the text "person", and that into
+Body Track's `track_data`. Body Track then saves one track per person
+(`<name>_p0`, `<name>_p1`, ...). `people` picks who; empty means everyone.
+
+### Node: `On-Set Studio -- Sapiens2 (normals and parts)`
+
+The filmed actor's real-body normals and body-part masks, with Meta's
+Sapiens2. Needs the ComfyUI-Sapiens2 pack (its **Sapiens2 Loader** feeds
+`normal_model` and `parts_model`) and a checkpoint in `models/sapiens2`.
+
+**`source`** picks where his frames come from: `Actor card (plate cache)`,
+`images input (+ mask)`, `Project: Save folder`, or `Folder of frames (PNG)`
+(paste a folder of PNG frames into `frames_folder`, and optionally a folder
+of his matte frames into `matte_folder`).
+
+**Outputs:** `normals`, `parts`, `parts_id`, `matte`, `report`.
+
+`steady_frames` and `steady_tolerance` calm the model's frame-to-frame
+flicker; `free_vram_after` releases its memory afterwards.
 
 ---
 
@@ -339,7 +440,7 @@ camera match workflow is identical either way.**
 
 The stage box exists to keep a set inside a defined space.
 
-The reasoning: if the world is limitless, there is nothing to organise
+The reasoning: if the world is limitless, there is nothing to organize
 against. The box gives you a 3D ruler in space. It bounds the environment so
 you can build against it, which is what makes it possible to construct
 something like a building at a sensible scale.
@@ -355,77 +456,86 @@ one of its faces, from the plate's own inspector.
 
 ---
 
-# Reference: panels and controls
+# Reference: tabs and controls
 
-## The Scene tab `[DERIVED from mixamo-ui-v78]`
+## The status strip and Find `[DERIVED from strip-v2]`
 
-**Location:** left edge ladder, second tab up, labelled `SCENE`.
+**Location:** across the top of the window, full width.
 
-The tab reads `SCENE`. The panel header, visible once it is open, reads
-`Mixamo`. Both names are correct and refer to the same thing.
+On the left, `ON-SET STUDIO`, then five switches that can be flipped right
+there. Each flips the same setting as its tab's own button, so the two always
+agree.
 
-**Gated.** Most of this panel is unavailable until a character is imported and
-switched on. See the Mixamo gate section above.
+| switch | what it does |
+|---|---|
+| `Sun` | Turns the sun on or off (the LIGHTING tab's `Sun & Sky`). |
+| `House lights` | Not one switch: shows `Parked` (the sun has them), `Off`, `Auto Fill` or `Manual`, and opens the LIGHTING tab where they are set. |
+| `Shot Mode` | The GRIP tab's `SHOT MODE`. |
+| `Boxes` | The CHARACTER tab's `SHOW BOXES`. |
+| `Grid` | The ground grid. |
 
-### Figure
-
-| control | location | what it does |
-|---|---|---|
-| `On` / `Off` | top right of the panel header | Switches the character figure on and off. Defaults to `Off`. This is the gate. |
-| `Model` | below the header | Chooses which loaded model is the active figure. Shows `swapping…` while a change is in progress. |
-| `Import FBX…` | beside `Model` | Loads a Mixamo-rigged FBX from disk. Required before anything else works, unless a model is already in the editor's `models` folder. |
-
-If an FBX fails to load, the figure switch stays `Off` rather than reporting
-success. An error message appears in the panel.
-
-### Pose
+On the right:
 
 | control | what it does |
 |---|---|
-| `Reset` | Returns the figure to its rest pose. |
-| `Save` | Writes the current bone positions to a JSON file on disk. This is for custom poses the user builds themselves. |
-| `Load` | Reads one of those JSON pose files back onto the figure. |
+| `FPS` | Click, type a number, press Enter (or click away). Esc leaves it as it was. The same setting as the timeline's `FPS` field. |
+| `Frames` | The timeline's length in frames, set the same way. |
+| `Size` | Opens the OUTPUT tab on its `Frame` page, where the size is set. |
+| `Find a control` | **Find.** Type part of a control's name, or press `/` anywhere outside a text field. Pick a result to open its tab and page, scroll to it and flash it. Esc leaves. `Nothing called that.` means no control on screen has that name. |
 
-**Saved poses do not work in the timeline.** They are a still pose in and a
-still pose out. If somebody asks how to key a saved pose into an animation,
-the answer is that this is not supported at present.
+**Find is the fastest answer to "where is X".** If somebody cannot find a
+control, tell them to type its name into Find.
 
-### Output
+---
+
+## The SCENE tab `[DERIVED from mixamo-ui-v88, groundplan-ui-v1]`
+
+**Location:** left tab column, first tab, labeled `SCENE` (01). The panel's
+name reads `Scene`.
+
+Two pages: **`Save`** and **`Everything`**.
+
+### Save page: Ground Plan
+
+A saved scene is called a **ground plan**, and a ground plan is either a
+**Stage** or a **Scene**:
+
+- A **Stage** is the set. Every plan saved before 1.1.0 is a Stage.
+- A **Scene** is one shot on a Stage, keeping only what that shot changes.
+  A Scene never saves into its Stage, so editing one shot cannot change the
+  set under the others.
+
+The card at the top of `Ground Plan` says what is open. Only the buttons that
+make sense for it show:
+
+| button | what it does |
+|---|---|
+| `Save as Stage...` | With nothing saved open: saves what is on stage as a new Stage, under a name you type. |
+| `Save Stage` | With a Stage open: saves over it. Every Scene on it opens with the change. |
+| `New Scene...` | With a Stage open: saves what is on stage now as a Scene of this Stage. |
+| `Save Scene` | With a Scene open: saves over it, keeping only what this shot changes against its Stage. |
+| `Open its Stage` | With a Scene open: opens the Stage under it, which is how the set is changed for every shot. |
+| `Save as new Stage...` | With a Stage or Scene open: saves everything on stage as a new Stage of its own. |
+| `Refresh` | Reads the saved list again. |
+
+With a Scene open, moving the set changes that shot only; the panel says so.
+
+The list under it is a tree: each Stage with its Scenes under it. Click a row
+to pick it; its own buttons appear under it: `Open`, `Rename`, `Copy`, and a
+delete that asks twice. An empty list reads `Nothing saved yet.`
+
+### Save page: Background and Grid
 
 | control | what it does |
 |---|---|
-| `Send to ComfyUI` | Renders the scene and delivers the payload to the ComfyUI node. This is the button to name whenever somebody asks how to get anything out of On-Set Studio. |
-| `Generate` | Sits above `Send to ComfyUI` in the same section. Produces the output images without delivering them to ComfyUI. **If somebody is trying to get data into a ComfyUI graph, `Send to ComfyUI` is the button, not this one.** |
+| `Background` | The viewport backdrop: `Default` (black), `Green`, `Blue` or `White`, for keying downstream. |
+| `Grid: On` / `Grid: Off` | Shows or hides the ground grid. Also on the status strip. |
 
-### Characters
+Neither needs a figure.
 
-| control | what it does |
-|---|---|
-| `Add Character` | Adds a new character to the scene, placed beside the original. Each character is controlled independently. |
-| `Clear` | Removes **all extra characters**. The original character stays. |
+### Save page: Missing Files
 
-### Background
-
-| control | what it does |
-|---|---|
-| `Background` | Chooses the viewport backdrop, including the green screen modes. Gated behind the figure being on. |
-| `Grid: On` / `Grid: Off` | Shows or hides the ground grid. Also gated. |
-
-### Ground Plan
-
-| control | what it does |
-|---|---|
-| `Ground Plan: Save Scene` | Opens the scene save controls. |
-| `Name (e.g. Warehouse Fight)` | The name field for a saved scene. |
-| `Save New` / `Save` | **One button whose label changes.** With no ground plan currently loaded it reads `Save New` and saves under the name typed in the field. With a ground plan loaded it reads `Save` and saves back over that plan. |
-| `Save As` | Always saves under whatever is typed in the name field, whether or not a plan is loaded. This is how you branch a scene rather than overwrite it. |
-| `Delete Ground Plan` | Removes a saved scene. |
-
-A saved scene is called a **ground plan** throughout the interface.
-
-### Missing Files
-
-If a saved scene refers to files the library no longer holds, a `Missing
+If a saved plan refers to files the library no longer holds, a `Missing
 Files` block appears reading: "This plan referenced files the library does not
 have. Locate each one, then load the plan again to place them."
 
@@ -437,95 +547,160 @@ have. Locate each one, then load the plan again to place them."
 **The plan must be loaded again after locating files.** Locating alone does
 not place them.
 
+### Everything page
+
+Every character, Actor Mark, object, light, camera and splat on the stage, in
+one list. Click a row to select it, exactly as clicking it in the viewport
+would.
+
 ---
 
 ## The send `[AUTHORED + DERIVED]`
 
-**What the user clicks:** `Send to ComfyUI`, in the Output section of the
-Scene tab.
+**What the user clicks:** `SEND TO COMFYUI`, the green button at the top of
+the window, just under the status strip. It is the only send button. (The
+Scene tab's `Generate` and the timeline's `Export Seq` from 1.0.0 are gone.)
 
 **What happens in the editor:** it renders the scene. If the send includes a
 sequence it starts at frame 0 and works through the whole timeline, one frame
 at a time. This takes as long as it takes; a long timeline is a long render.
+While it runs the button reads `STOP SENDING`, which cancels it.
+
+**Before it renders, it checks every output.** If an output is set to a pass
+that would come out blank (a sun pass with the sun off, a Body pass with no
+stand-in body, a character pass with no figure, the splat mask with no splat),
+the send stops and says why and where to fix it. The same reasons show in the
+OUTPUT tab beside each output. This is not an error to work around; fix what
+it names, or set that output to `None: output disabled`.
 
 **What happens in ComfyUI:** nothing, until the user presses `Run`. The
 payload sits waiting. Pressing Run executes the graph, and what comes out
 depends on the graph and on which maps were routed to which slots.
+**`Check last send`** on the `On-Set Studio` node shows what is waiting.
 
 **Still or sequence is per slot, not global.** This is the part people get
-wrong. Each of the four output slots is independently set to `still` or
-`sequence` in the Settings tab. A still slot delivers one frame, taken at the
-playhead. A sequence slot delivers every frame of the timeline. Mixing them in
-one send is deliberate and supported: one slot can carry a single reference
-frame while another carries the full move.
+wrong. Each of the four output slots is independently set to `Frame` or
+`Video` in the OUTPUT tab. A Frame slot delivers one frame, taken at the
+playhead. A Video slot delivers every frame of the range. Mixing them in one
+send is deliberate and supported: one slot can carry a single reference frame
+while another carries the full move.
 
 So "is it a video or an image" has no single answer for a send. It is answered
-per slot, in Settings.
+per slot, in the OUTPUT tab.
 
+**The View Finder's red capture button** saves the chosen outputs as image
+files without sending anything to ComfyUI.
 
 ---
 
-## The Settings tab `[DERIVED from settings-v103]`
+## The OUTPUT tab `[DERIVED from settings-v112]`
 
-**Location:** left edge ladder, bottom tab, labelled `SETTINGS`.
+**Location:** left tab column, last tab, labeled `OUTPUT` (07). The panel's
+name reads `Output`. In 1.0.0 this was the Settings tab.
 
 This tab decides **what a send produces**. If somebody asks what comes out of
 On-Set Studio, or why they got an image when they wanted a sequence, or which
 map is on which socket, the answer is in here.
 
-Sections, in order: `Output`, `Stage Lighting`, `Depth Range`,
-`Depth Character Form`, `Depth Character Bias`, `Performance`, and a credits
-line at the bottom.
+Two pages: **`Frame`** and **`Passes`**. `Performance` and the credits line
+sit at the bottom of both.
 
-### Output > Image Size
+### Frame page: Image Size
 
 | control | what it does |
 |---|---|
-| `Model Target` | Preset canvas sizes. Picking one sets width and height together. |
-| `Aspect Ratio` | Sets the shape of the frame. |
+| `W` / `H` | Width and height, typed. |
+| `Model Target` | Preset canvas sizes. Picking one sets width and height together. `Custom…` means a size typed by hand. |
+| `Aspect Ratio` | Sets the shape of the frame: `1:1`, `3:2`, `2:3`, `4:3`, `3:4`, `16:9`, `9:16`, `19:9`, `9:19`. |
 | `Scale` | Multiplies the chosen size. |
 | `Framing` | A composition guide overlay drawn in the View Finder. Options: `None`, `Rule of Thirds`, `Golden Ratio Grid`, `Golden Spiral`, `Diagonals`, `Center Cross`. It is an overlay for judging the frame and does not appear in any capture. |
 
 **`Model Target` presets, exact labels:**
 
-- `H3 wide (1344x768)`
-- `H3 4:3 (1024x768)`
-- `H3 3:2 (1152x768)`
-- `H3 square (768x768)`
-- `H3 tall (768x1344)`
+- `H3 wide (1344×768)`
+- `H3 4:3 (1024×768)`
+- `H3 3:2 (1152×768)`
+- `H3 square (768×768)`
+- `H3 tall (768×1344)`
 
-Each preset carries a note in the panel. The one worth repeating: **`H3 wide`
-is 1.75, not 16:9.** True 16:9 will not sit on the 32 pixel grid at that size.
-To get exact 16:9, crop the result to 1344x756, which is six pixels off the
-top and six off the bottom, with no resampling. The 4:3, 3:2 and square
-presets are exact and need no crop.
+The one worth repeating: **`H3 wide` is 1.75, not 16:9.** True 16:9 will not
+sit on the 32 pixel grid at that size. To get exact 16:9, crop the result to
+1344x756, which is six pixels off the top and six off the bottom, with no
+resampling. The 4:3, 3:2 and square presets are exact and need no crop.
 
-### Output > ComfyUI Outputs
+`Size` on the status strip opens this page.
 
-**This is the most important block in the panel.** Four slots, matching
+### Passes page: ComfyUI Outputs
+
+**This is the most important block in the tab.** Four slots, matching
 `out_1` to `out_4` on the `On-Set Studio` node in ComfyUI.
 
 Each slot has two independent choices.
 
-**What map it carries.** A dropdown per slot. Exact options:
+**What map it carries.** A dropdown per slot, grouped by job. Under each slot,
+one line says what the chosen pass is for. A pass that would come out blank
+right now is grayed in the list with the reason after its name (for example
+"the sun is off"); if one is chosen, the full reason and where to fix it show
+under the slot in amber. Grayed passes can still be picked, so outputs can be
+set up before the shot is ready, but `SEND TO COMFYUI` will stop on them.
+
+Exact options, by group:
+
+**Shape guides (for ControlNets)**
 
 | option | what it is |
 |---|---|
-| `Depth: scene (character + backdrop)` | Depth for everything in frame. |
-| `Depth: character only` | Depth for the character alone. |
-| `Depth: environment only` | Depth for the set alone. |
-| `Depth: character biased` | Scene depth re-bracketed so the character owns most of the range. |
-| `Normal: character` | Surface normals, character. |
-| `Normal: body mass` | Surface normals, body mass. |
-| `Canny: edges` | Edge detection. |
-| `Pose / Color: beauty render` | The rendered scene. |
-| `Splat coverage mask` | Where the Gaussian splat covers. |
-| `Character mattes: flat ID` | A flat unshaded colour per character, for regional masking. |
-| `Backdrop: plates & set, no actor` | The scene with the actor removed. |
-| `Silhouette: actor, white on black` | The actor as a white mask. |
+| `Depth: scene (character + backdrop)` | Distance from the camera for everything in frame, white near, black far. |
+| `Depth: character only` | Depth of the characters alone, the set left black. Needs the figure. |
+| `Depth: environment only` | Depth of the set alone, without the characters. |
+| `Depth: character biased` | Scene depth with most of the range given to the characters. For close shots. |
+| `Normal: character` | Which way every surface faces, **characters and set together**, despite the name. |
+| `Normal: body mass` | Which way the characters' surfaces face, the set left out. Needs the figure. |
+| `Canny: edges` | Outline edges of everything in frame. |
+| `Pose: OpenPose skeleton` | A standard OpenPose control image. Needs the figure. |
+
+**The picture**
+
+| option | what it is |
+|---|---|
+| `Pose / Color: beauty render` | The rendered scene, in color. Despite "Pose" in the name, this is the ordinary picture. |
+| `Pose / Color: beauty, actors in mark colours` | The rendered scene with each actor painted in their Actor Mark color, so a prompt can tell them apart. |
+
+**Masks and plates**
+
+| option | what it is |
+|---|---|
+| `Character mattes: flat ID` | A flat unshaded color per character, for regional masking. |
+| `Silhouette: actor, white on black` | The actors as a white mask. |
+| `Backdrop: plates & set, no actor` | The scene with the actors removed. |
 | `Masked plate: backdrop + white actor` | The previous two already composited into one render. |
-| `Pose: OpenPose skeleton` | A standard OpenPose control image. |
-| `None: output disabled` | Nothing. See below. |
+| `Splat coverage mask` | Where the Gaussian splat covers. Needs a splat loaded. |
+
+**Sun and shadow** (need the sun on, or a Key light picked, in the LIGHTING tab)
+
+| option | what it is |
+|---|---|
+| `Sun shadow: white lit, black in shadow (actors cast, unseen)` | Where the sun reaches. The actors cast shadows but are not drawn. |
+| `Sun light: white clay lit by the sun only` | Everything as white clay, to see the sun's light and shade. |
+| `Sun on actor: white lit, black in shadow (Actor card only)` | The Actor card, lit or in shadow. Needs the Actor card. |
+| `Actor shadow only: black where only the actor shades the set (stand-in body, else card)` | Just the actor's shadow on the set. |
+| `Light ball: white sphere lit by the sun & sky` | A lighting reference to match. |
+
+**Stand-in body (filmed actor)** (need a stand-in body, FOOTAGE tab)
+
+| option | what it is |
+|---|---|
+| `Body: contact shadow on the set (white open sky, dark where he blocks it)` | His contact shadow: dark where he touches the ground and blocks the sky above it. |
+| `Body: set shadow on him (white lit, black where the set shades him)` | On him: where the set's shadows fall on him. |
+| `Body: his shadow on himself (white lit, black where he shades himself)` | On him: his arm shading his chest and the like. |
+| `Body: sun facing (white facing the sun, black turned away)` | On him: how square each part of him is to the sun. |
+| `Body: normals, camera space` | On him: which way each part of the stand-in body faces. |
+| `Body: silhouette, white on black` | The stand-in body as a white mask. |
+
+The "on him" passes are black outside him; they are meant to be used inside
+his matte.
+
+**And:** `None: output disabled`, at the bottom.
 
 **`None: output disabled` does not send a blank image. The pass is not
 rendered at all.** This matters for speed: a four slot send costs four renders
@@ -543,44 +718,37 @@ render instead of two and gets the occlusion right for free.
 - `Frame`: one image, captured at the playhead.
 - `Video`: every frame of the range, rendered one at a time from the start.
 
-**These are per slot, not global.** Mixing is deliberate and supported: depth
-as a full clip while the character matte stays a single reference frame. When
-somebody asks "does On-Set send a video or an image", the honest answer is
-"whichever you set, per slot, in Settings".
+**These are per slot, not global.** When somebody asks "does On-Set send a
+video or an image", the honest answer is "whichever you set, per slot, in the
+OUTPUT tab".
 
-### Output > Stage Lighting
+### Passes page: JSON format
 
-Controls the default light that exists before any lights are placed.
+One switch for `character_json`, `environment_json` and `scene_json`:
 
-| control | what it does |
-|---|---|
-| `Ambient` | The flat wash on everything. `0` means only real placed lights illuminate. |
-| `Key` | The default directional key light. `0` means only real placed lights illuminate. |
-| `Kill House Lights` | Kills the house wash and the studio fill together. A truly black stage where only GRIP lights illuminate. |
-| `Reset` | Back to the stage defaults: ambient `0.5`, key `1.0`, studio fill on. |
-| `Lighting: Auto Fill` / `Manual` | `Auto Fill` keeps a neutral studio fill so a fresh import is visible with no lights placed. `Manual` turns that fill off, so placed lights are the only illumination. `Manual` is what you want for a realistic dark scene. |
-| `Ground Shadows: On` / `Off` | An invisible shadow catcher plane at the stage floor, so characters and props cast onto it. Hidden from the depth, normal and canny passes. |
+- `Classic (Ideogram)`: what every earlier version sent, and the default.
+- `H3 Shot Data`: laid out for MiniMax H3. Adds the cast's actions with
+  times, the camera's beats and Camera Director blocks, and a per-frame record
+  of where the camera is and where each person's joints land on screen. Video
+  sends also write a `NNNNN_shot.json` beside each frame.
 
-**When to turn `Ground Shadows` off:** when the set brings its own floor.
-Imported terrain sits at its own height while the catcher plane sits at the
-stage floor, so shadows land at the wrong height. If somebody reports shadows
-appearing on the ground when their terrain is elsewhere, this is the switch.
+`openpose_json` is standard OpenPose either way.
 
-### Output > Depth Range
+### Passes page: Depth Range
 
 | control | what it does |
 |---|---|
 | `Actors` / `Whole scene` | Which part of the scene the depth bracket is measured against. `Actors` hugs the characters, and the far wall clips, which suits close-ups. `Whole scene` reaches the furthest visible object, which suits wides. |
 | `No trim` / `Trim 1m` / `Trim 3m` | Trims the near end of the range. `No trim` starts the ramp at the nearest visible surface. Trimming hands that range back to the subject. |
 
-### Output > Depth Character Form
+### Passes page: Depth Character Form
 
 `Off` / `Subtle` / `Strong`. Blends surface shape into the depth map so the
 character reads as sculpted rather than flat. Distance still sets front to
 back order; form adds relief within it. `Off` is the classic distance-only
 pass.
 
-### Output > Depth Character Bias
+### Passes page: Depth Character Bias
 
 How much of the depth range the character owns in the
 `Depth: character biased` pass. Higher separates a hand from the thigh behind
@@ -592,7 +760,7 @@ the range is distributed.**
 | control | what it does |
 |---|---|
 | `BBOX: Live (all shown)` / `BBOX: Off (all hidden)` | Live updates and draws every bounding box each frame. Off hides them all and stops the per-frame work, for heavy scenes. |
-| `FPS Counter: On` / `Off` | The counter in the top right corner. |
+| `FPS Counter: On` / `Off` | The viewport's frame-rate counter. |
 
 **`BBOX: Off` does not affect output.** Send to ComfyUI still computes and
 exports the boxes either way. This is purely a viewport cost.
@@ -600,23 +768,19 @@ exports the boxes either way. This is purely a viewport cost.
 ### Credits
 
 `Stands on` lists the tools On-Set Studio is built on. `Supporters` lists
-people who fund it, and is hidden entirely when empty. Both open by clicking
-the author's name at the bottom of the panel.
+people who fund it, and is hidden entirely when empty.
 
 ---
 
-## The Environment tab `[DERIVED from environment-v88]`
+## The ENVIRONMENT tab `[DERIVED from environment-v107]`
 
-**Location:** left edge ladder, third tab up, labelled `ENVIRONMENT`.
+**Location:** left tab column, second tab, labeled `ENVIRONMENT` (02).
 
-This is where the set gets built. **It is the one tab that works before the
-character is switched on**, so somebody can import and place objects on a
-completely fresh editor.
+This is where the set gets built: only what you build or load into the set.
+(The sun moved to the LIGHTING tab and the Actor card to the FOOTAGE tab.)
 
 ### Adding things
 
-| control | what it does |
-|---|---|
 `Add Shape` is a section, not a button. It holds:
 
 | control | what it does |
@@ -627,6 +791,7 @@ completely fresh editor.
 | `Cone` | Adds a cone. |
 | `Plane` | Adds a flat plane. |
 | `Plate` | Adds a plate. A plate is a plane carrying a photograph. Mechanically it is an ordinary environment object with a different material, so everything that works on an object works on a plate. |
+| `Ground` | Adds an uneven ground, which holds a camera solve's actor path at floor height. Its bumps and size are edited in its own inspector. |
 | `Stage Box` | Toggles the stage box on and off. When on, `width`, `depth` and `height` fields appear beside it. |
 | `Import Mesh…` | Loads your own FBX, OBJ or GLB from disk. |
 
@@ -653,12 +818,12 @@ A 360 degree backdrop that surrounds the whole set.
 | `Yaw°` | Rotates the backdrop around the set. |
 | `Bright` | Brightness of the backdrop. |
 | `IBL: ON` / `OFF` | Whether the backdrop lights the scene as an image-based light. |
-| `IBL x` | Exposure of that image-based light on PBR materials. |
+| `IBL ×` | Exposure of that image-based light on PBR materials. |
 | `▶` and `❚❚` | Play and pause, for a video backdrop. |
 | `Sync ⏱` | Locks the video backdrop to the timeline. |
 | `Clear` | Removes the backdrop. |
 
-**On `IBL x`:** JPG panoramas are weak radiance sources, so try 2 to 4. EXR
+**On `IBL ×`:** JPG panoramas are weak radiance sources, so try 2 to 4. EXR
 usually sits near 1.
 
 ### Ring Screen
@@ -668,9 +833,9 @@ A partial backdrop rather than a full sphere, for close shots.
 | control | what it does |
 |---|---|
 | `Load Ring Panorama` | Loads the image. |
-| `Radius` | How far the ring stands from the centre. Default 6 metres. |
+| `Radius` | How far the ring stands from the center. Default 6 meters. |
 | `Height` | Height of the ring. |
-| `Eq-Band: Full` / `Manual` | How much of the source image rides the wall. `Manual` exposes the two controls below. |
+| `Eq-Band`: `Full` / `Manual` | How much of the source image rides the wall. `Manual` exposes the two controls below. |
 | `V-Ctr` | Picks the horizon line, 0 to 1. |
 | `V-Span` | How much of the image height rides the wall. |
 | `Ring IBL: ON` / `OFF` | Whether the ring lights the scene. |
@@ -684,13 +849,13 @@ Gaussian splat scenes, loaded from a `.ply` file.
 |---|---|
 | `Load Splat (.ply)` | Loads a splat scene. **Each load ADDS another**, so several splats can be combined. |
 | `Depth detail` / `pts per splat` | Resampling density. |
-| `Colour: Flat` | Flat colour instead of view-dependent. Applies to the next load, not the current one. |
-| `SH degree` | Spherical harmonic degree. |
+| `Colour`: `Flat (applies to next load)` | Flat color instead of view-dependent. Applies to the next load, not the current one. |
+| `SH degree` | Spherical harmonic degree. Applies to the next load. |
 | `Edge trim` | Trims splat edges. Applies to the next load. |
 | `Occlusion: On` / `Off` | Whether the splat occludes characters properly, so somebody can walk behind a tree. |
 
-Two of these say **"applies to next load"** and mean it. Changing them does
-not alter a splat already in the scene.
+Those that say **"applies to next load"** mean it. Changing them does not
+alter a splat already in the scene.
 
 Selecting a splat happens by **clicking its name in this tab**, not by
 clicking it in the viewport. That opens its inspector on the right, where
@@ -705,38 +870,52 @@ position, rotation and scale are numeric fields.
 
 ---
 
----
+## The CHARACTER tab `[DERIVED from character-v81, cast-v1]`
 
-## The Character tab `[DERIVED from character-v78]`
+**Location:** left tab column, third tab, labeled `CHARACTER` (03).
 
-**Location:** left edge ladder, fourth tab up, labelled `CHARACTER`.
+Two pages: **`Cast`** (who is in the shot) and **`Boxes`** (what gets boxed
+and exported as spatial data). The tab opens on `Cast`. Posing itself happens
+by dragging handles in the viewport, with the inspector on the right edge.
 
-This tab is about **bounding boxes**, not posing. Posing happens by dragging
-handles in the viewport, with the inspector on the right edge. This tab
-decides what gets boxed and exported as spatial data.
+### Cast page
 
-The tab itself glows while box mode is armed, and its tooltip changes to
+| control | what it does |
+|---|---|
+| `Mixamo`: `On` / `Off` | Switches the character figure on and off. Defaults to `Off`. See "Getting a character on screen". Shows `Loading...` while a model loads. |
+| `Model` | Chooses which loaded model is the active figure. Shows `swapping…` while a change is in progress. |
+| `Import FBX…` | Loads a Mixamo-rigged FBX from disk. |
+| `Pose`: `Reset` | Returns the figure to its rest pose. |
+| `Pose`: `Save` | Writes the current bone positions to a JSON file on disk, for custom poses. |
+| `Pose`: `Load` | Reads one of those JSON pose files back onto the figure. |
+| `Characters`: `Add Character` | Adds a new character, placed beside the original. Each is controlled independently. |
+| `Characters`: `Clear` | Removes **all extra characters**. The original stays. |
+
+`Pose` and `Characters` gray out while Mixamo is `Off`, with the line
+`Needs the figure: turn Mixamo On.`
+
+If an FBX fails to load, the figure switch stays `Off` rather than reporting
+success. An error message appears in the panel.
+
+**Saved poses do not work in the timeline.** They are a still pose in and a
+still pose out. If somebody asks how to key a saved pose into an animation,
+the answer is that this is not supported at present.
+
+### Boxes page
+
+The tab glows while box mode is armed, and its tooltip changes to
 `SHOW BOXES is ON. Clicks pick character boxes`.
 
-### Character
-
 | control | what it does |
 |---|---|
-| `◉ SHOW BOXES: ON` / `SHOW BOXES: OFF` | Arms box mode. While on, **clicking in the viewport picks character boxes** rather than doing what it normally would. This is the first thing to check if somebody says their clicks have stopped selecting the right thing. |
+| `◉ SHOW BOXES: ON` / `SHOW BOXES: OFF` | Arms box mode. While on, **clicking in the viewport picks character boxes** rather than doing what it normally would. This is the first thing to check if somebody says their clicks have stopped selecting the right thing. Also on the status strip as `Boxes`. |
 | `ALL` | The character selector row. Shows the active character, or `ALL`. |
 | `(set Character Name)` | Names the character. The name rides into the exported JSON, so it is worth setting rather than leaving default. |
-
-### Character BBOX
-
-| control | what it does |
-|---|---|
 | `Joint Box Size` | How large the per-joint boxes are. |
-| `Presets` | Ready-made joint groupings. Clicking one adds rows below, which is what used to push the panel off screen before the panel learned to scroll. |
+| `Presets` | Ready-made joint groupings. Clicking one adds rows below. |
 
-### Groups
-
-A group is a named set of joints boxed together, so you can box a region
-rather than the whole figure or every joint.
+**Groups.** A group is a named set of joints boxed together, so you can box a
+region rather than the whole figure or every joint.
 
 | control | what it does |
 |---|---|
@@ -751,122 +930,114 @@ rather than the whole figure or every joint.
 panel into joint selection. You pick joints, then press `Create Group` or
 `Update Group` to commit. Pressing `Done` leaves without committing.
 
-### Export
-
 | control | what it does |
 |---|---|
 | `Copy Character JSON` | Copies the character data to the clipboard. |
 
 This is a convenience. **The same data goes to ComfyUI automatically** on the
-`character_json` output of the `On-Set Studio` node. Nobody needs to copy and
-paste it into a graph.
+`character_json` output of the `On-Set Studio` node.
 
 ---
 
-## The Timeline `[DERIVED from timeline-v81]`
+## The LIGHTING tab `[DERIVED from lighting-v3]`
 
-**Location:** the bottom of the screen. Opened with the `Timeline` button on
-the bottom strip.
+**Location:** left tab column, fourth tab, labeled `LIGHTING` (04).
 
-This is animation: clips, keyframes, and text-to-motion generation.
+Every light that does **not** ride the GRIP rail. Lights mounted on a camera
+rail (GRIP's Modules) stay in GRIP. Two pages: **`Stage & Sun`** and
+**`Lights`**.
 
-### Transport and send
+### Stage & Sun page: Stage Lighting
 
-| control | what it does |
-|---|---|
-| `SEND TO COMFYUI` | The same send as the Scene tab's button. It is here as well because this is where the frame range lives. |
-| `STOP SENDING` | Appears during a send. Cancels it. A sequence send renders every frame one at a time, so this is how you get out of a long one. |
-
-### Library
+The default light that exists before any lights are placed. **While the Sun is
+on these are parked**, and the section says so: `Parked while the Sun is on.
+They come back when it is off.`
 
 | control | what it does |
 |---|---|
-| `Load Clip…` | Loads an animation clip from disk. Clips land in the library, and you **drag one from the library onto a lane** to use it. |
+| `Ambient` | The flat wash on everything. `0` means only real placed lights illuminate. |
+| `Key` | The default directional key light. `0` means only real placed lights illuminate. |
+| `Kill House Lights` | Kills the house wash and the studio fill together. A truly black stage where only placed lights illuminate. |
+| `Reset` | Back to the stage defaults: ambient `0.5`, key `1.0`, studio fill on. |
+| `Lighting`: `Auto Fill` / `Manual` | `Auto Fill` keeps a neutral studio fill so a fresh import is visible with no lights placed. `Manual` turns that fill off, so placed lights are the only illumination. `Manual` is what you want for a realistic dark scene. |
+| `Ground Shadows: On` / `Off` | An invisible shadow catcher plane at the stage floor, so characters and props cast onto it. Hidden from the depth, normal and canny passes. |
 
-Loading a clip does not place it. It has to be dragged onto a lane.
+**When to turn `Ground Shadows` off:** when the set brings its own floor.
+Imported terrain sits at its own height while the catcher plane sits at the
+stage floor, so shadows land at the wrong height.
 
-### Keys
+The status strip's `House lights` cell shows this section's state and opens
+this page.
 
-| control | what it does |
-|---|---|
-| `Key Pose` | Records the figure's current pose as a keyframe at the playhead. |
-| `Clear Keys` | Removes keyframes. |
-| `Dur` | Duration. |
-| `FPS` | Frame rate. This is a float, so 23.976 and 29.97 are real values and are preserved. |
+### Stage & Sun page: Sun & Sky
 
-### Save and export
-
-| control | what it does |
-|---|---|
-| `Save Anim` | Saves the animation. |
-| `Load Anim` | Loads a saved animation. |
-| `Export Seq` | Exports the sequence. |
-
-`Save Anim` saves **the animation currently loaded on the model**, and only
-that. It has nothing to do with the rest of the scene: no set, no lights, no
-camera. Use it to keep an animation for later. To save your work, save a
-ground plan from the Scene tab.
-
-### ARDY, text to motion
-
-ARDY generates original motion from a text description. **It is entirely
-optional and runs as a separate local service.** If the service is not
-running, this section will not generate anything, and that is expected rather
-than broken.
+One sun that casts shadows from every object onto every object, plus a sky
+fill. While it is on, the house lights and the studio fill are parked.
 
 | control | what it does |
 |---|---|
-| `describe a motion… e.g. "a person walks in a circle"` | The prompt field. Describe the movement in plain words. |
-| `Seed` / `random` | Seed for the generation. `random` picks a new one. |
-| `⚡ Generate` | Runs the generation. Shows `Generating…` while it works. |
-| `Load ARDY Clip` | Loads a previously generated clip. |
-| `Free VRAM` | Releases the GPU memory ARDY is holding, so ComfyUI can have the card back. |
+| `Sun: On` / `Sun: Off` | Turns the sun on or off. Also on the status strip. |
+| `Key light` | Which light the light passes use: `Sun`, or any scene spot or point light, for an indoor set. A line under it warns if the picked light is off or gone. |
+| `Aim from the shot camera`: `Front`, `Left`, `Right`, `Back L`, `Back R` | Quick aims relative to the shot camera. `Back L` and `Back R` give rim light with shadows toward the camera. |
+| `From cam°` | Degrees from the shot camera at the current frame: 0 behind the camera, +90 camera right, -90 camera left, 180 facing the camera. The sun stays put in the world when the camera moves. |
+| `Height°` | Height above the horizon. Low means long shadows. |
+| `Sun` (number) and its color | Sun strength (about 3 reads as daylight on white) and color. |
+| `Sky` and `Sky colour` | Sky fill strength (how bright the shadow side is) and its color. |
+| `Bounce` | Bounce color, light from the ground. |
+| `Shadow detail` | Shadow map size: `2048`, `4096`, `8192`. Higher is crisper and uses more GPU memory. |
+| `Shadow area`: `Around the action` / `Whole set` | Where the shadow's detail goes. `Around the action` fits the actor's and camera's paths, crisper and steady through the move. |
+| `Stripe fix` | Stops diagonal banding on surfaces (shadow acne). Too high and shadows detach from their feet. |
+| `World` | A readout of where the sun is in the world, which is what gets saved. |
 
-**`Free VRAM` is the answer to "ComfyUI says it is out of memory after I
-generated motion".** ARDY holds roughly 14 GB with the model loaded.
+**The sun marker.** While the Sun is on, an amber ball and a line show where it
+is, in the viewport and the ortho views. Click the ball and move it with the
+Move gizmo; the sun follows, and `From cam°` and `Height°` follow it. Click
+empty space to let it go. It never appears in an output or the View Finder.
 
-**Describe mechanics, not genre.** ARDY was trained on behaviour
-descriptions, so "rises onto the balls of the feet, one leg extended behind,
-arms overhead, turns slowly" works better than naming a dance style. Genres
-it was not trained on will not appear no matter how they are named.
+**Without the sun on or a Key light picked, the sun passes and the Actor card
+have nothing to work with.** If somebody's sun passes are blank or the FOOTAGE
+tab's Actor card is hidden, this is the switch.
 
-### Block editing
+### Lights page: Static Lights
 
-A block is one clip sitting on a lane. Select it to get these:
+Free-standing fixtures, not attached to any rail.
 
 | control | what it does |
 |---|---|
-| `Speed` | Playback speed of the block. |
-| `Trim In` / `Trim Out` | Trims the start and end. |
-| `Extend` | Lengthens the block. |
-| `Tween: On` / `Off` | Whether the gap before this block is tweened from the previous block's end pose. |
-| `Repeat → End` | Repeats the block to the end of the timeline. |
-| `Delete Block` | Removes it from the lane. |
-| `⚓ Lock: ON` / `OFF` | Locks the block. |
-| `◈ Waypoints: ON` / `OFF` | Shows the waypoints a generated clip was built around. |
+| `+ 🔦 Spot` | Places a free-standing spot aimed at the main character. |
+| `+ ◐ Bounce` | Places a bounce board. **It only glows when real light hits it**, so a bounce board alone in a dark scene does nothing and that is correct. |
+| `+ 💡 Point` | Places a free-standing omni light. |
+| a light's name | Click it to select the light: arms its gizmo and opens its inspector on the right edge. Click again to let go. Rename and delete buttons sit beside it. |
 
-**`Tween` is what fills the gap between two blocks.** With it off, the figure
-snaps from one block's end to the next block's start. With it on, the gap is
-interpolated. If somebody reports a character teleporting between clips, this
-is the switch.
+### Lights page: the portrait presets
+
+| control | what it does |
+|---|---|
+| the preset dropdown and `Build` | Builds a classic portrait or cine setup around a target's face. A selector (`Main`, or a side character) picks whose face frames it. |
+| `⇄ Mirror` | Flips the preset lights across the target's face plane. **Hand-placed lights stay put.** |
+
+**`Build` strikes the previous preset's lights** and builds the new setup.
+Lights you placed by hand are not touched. That distinction is the thing to
+warn about before somebody presses it twice.
 
 ---
 
----
+## The GRIP tab `[DERIVED from grip-v97]`
 
-## The GRIP tab `[DERIVED from grip-v92]`
+**Location:** left tab column, fifth tab, labeled `GRIP` (05).
 
-**Location:** left edge ladder, top tab, labelled `GRIP`.
-
-GRIP is the camera and lighting department. It is the largest panel in the
-tool. The vocabulary matters, so here it is up front:
+GRIP is the camera department: the rail and everything riding it. The
+vocabulary matters, so here it is up front:
 
 - A **shot** is one camera setup. A scene can hold several.
 - A **track** is the rail that shot's camera travels along.
 - A **track point** (drawn as a diamond in the viewport) is a position on that
   rail with its own aim, roll, spin, lens and lighting rules.
 - A **module** is a thing riding the rail: a camera, a spot or a point light.
-- A **static light** is a free-standing fixture that does not ride any rail.
+- A **Camera Director block** owns a stretch of a shot and builds the diamonds
+  inside it for you.
+
+Free-standing lights are in the LIGHTING tab, not here.
 
 The tab glows while shot mode is armed, and its tooltip reads
 `SHOT MODE is ON. Viewport clicks pick diamonds and lights`.
@@ -875,16 +1046,18 @@ The tab glows while shot mode is armed, and its tooltip reads
 
 | control | what it does |
 |---|---|
-| `◉ SHOT MODE: ON` / `SHOT MODE: OFF` | Arms shot mode. While on, **clicking in the viewport picks diamonds and lights** instead of doing what it normally would. If somebody says clicking has stopped selecting their objects, check this first. |
+| `◉ SHOT MODE: ON` / `SHOT MODE: OFF` | Arms shot mode. While on, **clicking in the viewport picks diamonds and lights** instead of doing what it normally would, and the panel says `Click diamonds in the viewport to select. Scene is locked.` If somebody says clicking has stopped selecting their objects, check this first. Also on the status strip as `Shot Mode`. |
 
 ### Shots
 
 | control | what it does |
 |---|---|
 | `+ New Shot` | Creates a shot. A dropdown beside it picks which module the new shot starts with. |
-| the shot list | One row per shot, showing its module icon and its letter. Click a row to make that shot active. |
-| `✎` | Renames the shot. |
+| the shot list | One row per shot, showing its module icon and its name. Click a row to make that shot active. |
 | `◎` / `◉` | Shared or independent lighting. See below. |
+| `✎` | Renames the shot. |
+| `⧉` | Clones the shot. |
+| `✕` | Deletes the shot. |
 
 **Only the active shot's rail, chevrons and diamonds are drawn.** Every shot's
 cameras and lights stay visible in the world, all the time. **Clicking another
@@ -908,55 +1081,61 @@ What rides the active shot's rail.
 
 | control | what it does |
 |---|---|
-| `+ Add` | Adds a module. The type dropdown offers `🎥 Camera`, `🔦 Spot`, `💡 Point`. |
+| `+ Add` | Adds a module. The type dropdown offers camera, spot and point. |
 | `Mount` | Where it mounts: the rail itself, or bolted onto another module. **Re-mounting snaps the offset back to that mount's default**, so set the mount first and the offset after. |
 | `Offset` | Offset from the mount point, in scene units. Rail riders bank this offset with the cart, so an offset light stays in the same relationship to the camera through a move. |
-| master power | Strikes the light entirely. |
+| `Power: ON` / `Power: OFF` | Strikes the light entirely. A light's intensity, cone, range and gel are set per diamond, in the Track Inspector. |
 
 The mount-then-offset order is worth stating whenever somebody is placing a
 light on a camera: doing it the other way round loses the offset.
+
+A shot made from a camera solve (FOOTAGE tab) shows `Camera Solve` instead of
+a track: its camera follows the real camera of the footage, and it has no
+diamonds.
 
 ### Track
 
 | control | what it does |
 |---|---|
 | `+ Track Point` | Adds a diamond in front of the subject at the current time. |
-| `hold` | Makes the point a keyframe rather than a travelling point. |
+| `hold` | Marks a point that is a keyframe rather than a traveling point. |
+| `live` / `yours` | On diamonds a Camera Director block made: `live` diamonds are rebuilt by the block; `yours` were edited by hand and the block never moves them again. |
 
 When there is no shot yet, this section reads `Create a shot, then add track
 points.` That is the order: shot first, then points.
 
-### Static Lights
+### Camera Director
 
-Free-standing fixtures, not attached to any rail.
-
-| control | what it does |
-|---|---|
-| `+ 🔦 Spot` | Places a free-standing spot aimed at the main character. |
-| `+ ◐ Bounce` | Places a bounce board. **It only glows when real light hits it**, so a bounce board alone in a dark scene does nothing and that is correct. |
-| `+ 💡 Point` | Places a free-standing omni light. |
-| `Select` | Arms the gizmo and opens that light's inspector on the right edge. |
-
-### Build, the lighting presets
+A camera layer on top of GRIP that builds a move from film grammar instead of
+you placing and timing every diamond.
 
 | control | what it does |
 |---|---|
-| `Build` | Builds a classic portrait or cine setup around a target's face. A selector picks whose face frames the setup. |
-| `⇄ Mirror` | Flips the preset lights across the target's face plane. **Hand-placed lights stay put.** |
+| the preset dropdown | The move: `Slow push`, `Pull out / reveal`, `Arc on a turn`, `Lead a walk`, `Two-shot`, `Over the shoulder`, `Crane up and out`, `Push past (reveal)`. |
+| the who dropdown | Who the block frames: `Main`, or a side character. |
+| `+ Add block` | Adds a block starting at the playhead. A diamond already there becomes its start, the next diamond its landing. It will not overwrite a diamond of yours. |
+| the block list | Click a block to open its window on the right edge (see "Camera Director block window"). A button per block removes it; its diamonds stay, as yours. |
+| `Regenerate all` | Re-samples the scene and rebuilds every block's live diamonds. Yours stay put. |
 
-**`Build` strikes the previous preset's lights** and builds the new setup.
-Lights you placed by hand are not touched. That distinction is the thing to
-warn about before somebody presses it twice.
+**Live and yours:** diamonds a block made are live (violet) and are rebuilt
+when the scene changes. Edit or drag one and it becomes yours (amber); the
+block never moves it again, it only keeps shaping the speed around it.
+
+Blocks also show on the timeline's Camera lane, where they can be moved and
+trimmed like animation blocks.
 
 ---
 
-## The Track Inspector `[DERIVED from track-inspector-v91]`
+## The Track Inspector `[DERIVED from track-inspector-v93]`
 
 **Location:** right edge. Appears when a diamond is selected, either by
 clicking it in the viewport with shot mode armed, or by selecting a shot.
 
-This is where a track point's behaviour is set. It is the densest panel in the
+This is where a track point's behavior is set. It is the densest panel in the
 tool and it is where most camera questions are actually answered.
+
+If the diamond was made by a Camera Director block, the top says `live` or
+`yours`, and `Open block` opens the block's window.
 
 ### Point type
 
@@ -982,7 +1161,8 @@ What the camera looks at on the way in. Options:
 | option | what it means |
 |---|---|
 | `Path` | Look along the rail, in the direction of travel. |
-| `Joint` | Look at a specific body part of a character. |
+| `Joint` | Look at a specific body part of a character, dead center. |
+| `Compose` | Keep a person's eyes on a chosen spot of the frame with the horizon level. Turning it on measures where they sit now, so the picture does not jump. `Spot x` (and its height) set the spot; `Lag` and `Dead %` give it an operator's follow. |
 | `Object` | Look at an object in the set. |
 | `Manual` | A hand-set angle. Choosing this exposes the angle controls. |
 | `Main` | The main subject. |
@@ -995,12 +1175,25 @@ That is the single most useful thing to tell somebody about aim.
 
 Easing on the way in, so a dolly starts and settles like a grip pushed it
 rather than snapping to full speed. **Nothing is eased unless you ask for
-it**, and each transition is set per point with its own curve and duration.
+it**, and each is set per point with its own curve and duration:
+
+| field | what it eases |
+|---|---|
+| `Move` | The cart's travel along this leg. |
+| `Aim` | The pan from the previous aim to this one. |
+| `Lens` | The focal length ramp. |
+
+Inside a Camera Director block, the block's move shape sets the speed, so
+`Move` easing here is not used, and the panel says so.
+
+**`Insert move…`** rebuilds the leg arriving at this diamond as a push, a
+pull or an arc that lands exactly on it, so A to B can become A, B, C, D
+without placing them by hand. Only push, pull and arc are offered.
 
 ### Lighting
 
-Per-diamond rules for the modules on this rail. As the rig crosses this point,
-these apply:
+Per-diamond rules for the light modules on this rail. As the rig crosses this
+point, these apply:
 
 | control | what it does |
 |---|---|
@@ -1008,7 +1201,7 @@ these apply:
 | `Intens.` | Intensity. |
 | `Cone` | Cone angle, for a spot. |
 | `Range` | Falloff distance. |
-| `Gel` | Colour. |
+| `Gel` | Color. |
 | `Mod` | The modifier, meaning the shaper on the nose that changes beam width, edge feather, punch and shadow softness. |
 | `Set` / `(set…)` | Commits the rule for this point. |
 
@@ -1024,7 +1217,7 @@ selected.
 
 | control | what it does |
 |---|---|
-| the tether target | Makes the whole rail ride a character bone or an object. The ordinary move between points still runs on top of it. |
+| the tether target | Makes the whole rail ride a character bone or an object: `The whole rail rides this subject. Track points still move on top of it.` |
 | `Gyro: horizon` / `Gyro: rides` | `horizon` keeps the rail level while it rides. `rides` lets it take the subject's rotation too. |
 
 ### Loop
@@ -1037,6 +1230,202 @@ The panel notes: `Return time = timeline length − this arrival.`
 
 ---
 
+## The FOOTAGE tab `[DERIVED from footage-v3]`
+
+**Location:** left tab column, sixth tab, labeled `FOOTAGE` (06).
+
+Working from a real shot: a filmed clip whose camera has been solved and whose
+actor has been keyed, so he can stand in a virtual set. **Ignore this tab for
+pure 3D work.** Everything it reads is made by the footage nodes in ComfyUI
+(see "ComfyUI: the nodes"). Two pages: **`Camera`** and **`Actor`**.
+
+### Camera page: Camera Solve
+
+| control | what it does |
+|---|---|
+| `Load solve.json…` | Loads a `solve.json` written by `On-Set Studio -- COLMAP: Solve Camera`. It becomes a GRIP shot whose camera follows the real camera frame by frame, and it sets the timeline's fps. |
+
+Each loaded solve then shows:
+
+| control | what it does |
+|---|---|
+| the verdict | `GOOD`, `USABLE` or `POOR`. A POOR solve lists why in a red box. |
+| `Remove` | Removes the solve. Press twice (`Remove: sure?`). |
+| `Look through` / `◉ Looking through` | Views the shot through the solved camera. |
+| `Actor height` | The actor's standing height in cm (feet and inches shown beside it). 0 means use the stand-in bodies when loaded, else the loaded model's height. |
+| `Tallest pose` | How tall he stands in his tallest frame, as a percentage of standing straight (a hunch might be 93). |
+| `Typed scale` | Scene units per solve unit, typed by hand; it wins over everything. 0 means from the bodies or the actor. |
+| `Scale:` line | Which ruler is in use and the number, to copy into `Typed scale` to pin it. |
+| `Camera height:` line | The solved camera's height range. |
+| `Level`: `fwd/back`, `left/right` | Turns the whole solve round his floor spot so a tilted floor comes level. The picture through the solved camera does not change. |
+| `From the floor dots` | Levels it from the floor among the solve's points. |
+| `From his feet` | Levels it from where the stand-in body's feet are over the clip. Grayed until a body is ready. |
+| `Reset` | Back to the solve as solved. |
+| `Footage` | A baked plate cache of the clip (`On-Set Studio -- Plate Cache` with `video_path` set to the solve's `images` folder). `↻` looks for newly baked caches. |
+| `Behind set` / `Over 50%` / `Off` | How the footage shows. It shows only while looking through the solved camera, and never in an output. |
+| `Points`: `On` / `Off` | The 3D points the solve found on the real set, as cyan dots. If the solve is right they stay glued to the real objects as the camera moves. Build the set on them. |
+
+An orange ring and post mark where the actor is on the current frame and how
+tall he measured there.
+
+### Actor page: Actor card
+
+**Shows only while the Sun is on, or a Key light is picked, in the LIGHTING
+tab.** Otherwise the section reads `Shows when the Sun is on, or a Key light is
+picked, in the Lighting tab.`
+
+The keyed actor stands in the set as a card that casts his real shadow and
+lines up with the footage through the solved camera.
+
+| control | what it does |
+|---|---|
+| `Actor card (his shadow)` picker | A card baked by `On-Set Studio -- Actor Card Bake`. `⟳` reads the list again after baking a new one. |
+| `On` / `Off` | Stands the card in the set, or takes it out keeping the choice. |
+| `Offset` | Frames to shift him if he runs early or late against the solve. |
+| `Cut` | Alpha above this counts as him, for his shadow's outline. |
+| `Feet: measured` / `Feet: solve` | Where his feet are: measured from his matte (or the stand-in body's hips when one is tracked), or the solve's floor spot. |
+| `Stand: upright` / `Stand: facing` | Upright stands the card straight up through his feet; facing keeps it square to the camera. Through the camera he looks the same either way. |
+| `Lift` | Raises or sinks his feet, in cm, along the camera's line of sight, so he still lines up with the footage. |
+| `Look: lit` / `Look: plain` | Viewport only: his picture lit by the sun and sky, or as keyed. |
+| `Mannequin shadow: on` / `off` | Off stops the mannequins casting while the card is on, so he has one shadow, not two. |
+
+A status line under it says what the card is doing on the current frame.
+
+### Actor page: Stand-in body
+
+A 3D body that follows the filmed actor, tracked by `On-Set Studio -- Body
+Track`, so his shadows and the light on him come from a real shape instead of
+a flat card. Needed for the `Body:` passes.
+
+| control | what it does |
+|---|---|
+| `Stand-in body (his shadows and light)` picker | A saved body track. Only the chosen card's tracks are offered. `⟳` reads the list again. |
+| `On` / `Off` | The body casts his shadows and takes the sun (the card stops casting), or not. |
+| `Body: shown` / `Body: hidden` | Viewport only: draw the body see-through, to check it covers him. |
+| `Feet: planted` / `Feet: as tracked` | Planted slides a standing foot back onto the ground along the camera's line of sight; as tracked leaves it, for a foot really off the ground. |
+| `Card extras: on` / `off` | On, the Actor card still casts where the body does not cover him, so a rifle or straps keep their shadow. |
+| `Smooth` | How smoothly the body moves over time. Start at 4; 0 treats every frame on its own. |
+| `Lift` | Raises or sinks where he rests, in cm. |
+| `Contact reach` | For the contact shadow pass: how far, in cm, the dark patch spreads from where he touches the ground. |
+| `Grow` | A fuller body all round, in cm, for clothes and gear. Start at 3 to 5. His soles stay where they rest. |
+| `Head grow` | More on the head alone, in cm, for a helmet. |
+
+A status line under it says the frame, his distance from the camera and how he
+rests.
+
+### Actor page: People
+
+Shows when the picked body track is one of several people tracked on one card
+(Body Track with `track_data`).
+
+| control | what it does |
+|---|---|
+| `People`: `One card` / `Split: one card each` | Split gives every person their own Actor card, cut to them and standing at their own feet, and their own stand-in body. Press again to go back to one card. |
+| per person: `On` / `Off` | Off leaves that person out of the shot: no card, no body, no shadow. |
+| per person: `Smooth`, `Lift`, `Grow`, `Head grow` | That person's own settings, when split. |
+
+---
+
+## The Timeline `[DERIVED from timeline-v86]`
+
+**Location:** the bottom of the screen. Opened with the `Timeline` button on
+the bottom strip.
+
+This is animation: clips, keyframes, story beats, the Camera lane, and
+text-to-motion generation. (The send button at the top of the window belongs
+to this panel's code, but it is always shown; see "The send".)
+
+### Range
+
+| control | what it does |
+|---|---|
+| `In` / `Out` / `All` | The part of the timeline a Video output sends. `All` resets it to the whole timeline. |
+
+### Library
+
+| control | what it does |
+|---|---|
+| `Load Clip…` | Loads an animation clip from disk. Clips land in the `LIBRARY`, and you **drag one from the library onto a lane** to use it. |
+
+Loading a clip does not place it. It has to be dragged onto a lane.
+
+### Keys
+
+| control | what it does |
+|---|---|
+| `Key Pose` | Records the figure's current pose as a keyframe at the playhead. |
+| `Clear Keys` | Removes keyframes. |
+| `Dur` | Duration. |
+| `FPS` | Frame rate. A float, so 23.976 and 29.97 are real values. The same setting as the status strip's `FPS`; changing it keeps the In and Out range on the same seconds. New scenes start at 24. |
+
+### Save
+
+| control | what it does |
+|---|---|
+| `Save Anim` | Saves the animation. |
+| `Load Anim` | Loads a saved animation. |
+
+`Save Anim` saves **the animation currently loaded on the model**, and only
+that. It has nothing to do with the rest of the scene: no set, no lights, no
+camera. To save your work, save a ground plan from the SCENE tab.
+
+### ARDY, text to motion
+
+ARDY generates original motion from a text description. **It is entirely
+optional and runs as a separate local service.** If the service is not
+running, this section will not generate anything, and that is expected rather
+than broken.
+
+| control | what it does |
+|---|---|
+| `describe a motion… e.g. "a person walks in a circle"` | The prompt field. Describe the movement in plain words. |
+| `Seed` / `random` | Seed for the generation. `random` picks a new one. |
+| `⚡ Generate` | Runs the generation. Shows `Generating…` while it works. |
+| `Load ARDY Clip` | Loads a previously generated clip. |
+| `Free VRAM` | Releases the GPU memory ARDY is holding, so ComfyUI can have the card back. |
+
+**`Free VRAM` is the answer to "ComfyUI says it is out of memory after I
+generated motion".** ARDY holds roughly 14 GB with the model loaded.
+
+**Describe mechanics, not genre.** ARDY was trained on behavior descriptions,
+so "rises onto the balls of the feet, one leg extended behind, arms overhead,
+turns slowly" works better than naming a dance style. Genres it was not
+trained on will not appear no matter how they are named.
+
+### Block editing
+
+A block is one clip sitting on a lane. Select it to get these:
+
+| control | what it does |
+|---|---|
+| `Speed` | Playback speed of the block. |
+| `Trim In` / `Trim Out` | Trims the start and end. |
+| `Extend` | Lengthens the block. |
+| `Turn` | Turns the block by a number of degrees about its own first frame; the blocks after it continue from the new facing. For captured clips that run a few degrees off their path. Positive turns the character to its own left. |
+| `Tween: On` / `Off` | Whether the gap before this block is tweened from the previous block's end pose. |
+| `Repeat → End` | Repeats the block to the end of the timeline. |
+| `Delete Block` | Removes it from the lane. |
+| `⚓ Lock: ON` / `OFF` | Locks the block. |
+| `◈ Waypoints: ON` / `OFF` | Shows the waypoints a generated clip was built around. |
+
+**`Tween` is what fills the gap between two blocks.** With it off, the figure
+snaps from one block's end to the next block's start. With it on, the gap is
+interpolated. If somebody reports a character teleporting between clips, this
+is the switch.
+
+Perform and ARDY blocks remember the acts they were made from, so an action
+stays on its beat after the block is moved, trimmed or retimed.
+
+### Beats and Camera lanes
+
+**`Beats`** are your own labeled story moments ("she realizes"). `+` adds one
+at the playhead; drag to move; double-click to rename; Delete to remove. A
+selected beat shows `To playhead` and `Delete Beat`. Camera Director blocks
+can anchor to beats, so moving a beat moves the camera move with it.
+
+**The Camera lane** shows the active shot's Camera Director blocks, moved and
+trimmed like animation blocks, with a tick for each diamond.
+
 ---
 
 # The right-edge inspectors
@@ -1044,11 +1433,12 @@ The panel notes: `Return time = timeline length − this arrival.`
 These are not tabs. Each appears when something is selected and disappears
 when it is not, and which one appears depends on what was selected. Every one
 has an `✕` that **hides the panel without deselecting**, so you can keep
-working on the selection with the panel out of the way.
+working on the selection with the panel out of the way. A panel taller than
+the window scrolls.
 
 ---
 
-## Object inspector `[DERIVED from env-inspector-v108]`
+## Object inspector `[DERIVED from env-inspector-v109]`
 
 **Appears when:** an environment object or a plate is selected, by clicking it
 in the viewport or clicking its row in the Environment tab.
@@ -1075,9 +1465,9 @@ The axis labels can be scrub-dragged as well as typed into.
 | control | what it does |
 |---|---|
 | `Tag` | A short tag, shown on the object's box in the viewport. |
-| `Description` | What this object represents. **This goes into the exported JSON**, so it is worth writing rather than leaving blank. It is how a downstream model is told what the grey box actually is. |
+| `Description` | What this object represents. **This goes into the exported JSON**, so it is worth writing rather than leaving blank. It is how a downstream model is told what the gray box actually is. |
 | `Unique ID: On` / `Off` | Whether this object carries its own ID in the export. |
-| `Box Color` | The colour of its bounding box. |
+| `Box Color` | The color of its bounding box. |
 
 ### Attachment
 
@@ -1132,7 +1522,7 @@ A plate is a plane carrying a photograph or a video.
 | `Camera height` | How high the photographer's camera stood. In effect a size knob for the whole scene against the plate. |
 | `World depth` | How far away the photograph hangs, and therefore how much space exists between the lens and the picture. |
 | `Fit to shot` | Sizes the plate to the frame. |
-| `key colour` | The colour to key out. |
+| `key colour` | The color to key out. |
 
 ### Baked clips, only on a plate
 
@@ -1153,8 +1543,9 @@ timeline` when the source did not carry one.
 
 ## Static light inspector `[DERIVED from static-inspector-v9]`
 
-**Appears when:** a static light is selected, from the viewport in shot mode
-or via `Select` in the GRIP panel.
+**Appears when:** a static light is selected, by clicking it in the viewport
+with shot mode armed, or by clicking its name on the LIGHTING tab's `Lights`
+page.
 
 | control | what it does |
 |---|---|
@@ -1185,7 +1576,36 @@ render, so only its shadow shows.
 
 ---
 
-## Side-character inspector `[DERIVED from extrachar-inspector-v89]`
+## Camera Director block window `[DERIVED from camblock-inspector-v2]`
+
+**Appears when:** a Camera Director block is clicked, in the GRIP tab's block
+list or on the timeline's Camera lane, or with `Open block` in the Track
+Inspector.
+
+The window shows the block's speed over its length at the top (`speed over the
+block (dashes = diamonds)`), then:
+
+| control | what it does |
+|---|---|
+| `Move` | The preset: which move the block makes. |
+| `When`: `Starts`, `Lands` | Each end can sit on a time, a story beat, the moment an actor arrives at a mark, the moment they start an act, or a diamond of yours. Move the beat or retime the animation and the block follows. |
+| `Framing`: `Subject` | Who the block frames, and the shot size at each end: `Extreme close-up`, `Close-up`, `Medium close-up`, `Medium shot`, `Cowboy`, `Wide (full figure)`, `Extreme wide`. Sizes are measured on screen from the eyes to the chest, so a high or low angle still gets the size asked for. Each end says where the person's eyes sit in the frame. |
+| `With` / `Over` / `Shoulder` / `Push past` / `Pass on` | The second person or object, for `Two-shot`, `Over the shoulder` and `Push past`. |
+| `Camera`: `Angle`, `Height`, `Lands at`, `Lens`, `Arc` | The side and height round the person, where it lands, the lens, and how much it arcs. |
+| `Move shape`: `Balance`, `Overshoot` | One speed curve for the whole move: balance sets where it is fastest, overshoot lets it pass and settle. For `Lead a walk` the speed follows the walk. |
+| `Operator`: `Lag`, `Dead zone` | A human operator's follow: the camera catches up a little late, and ignores small moves. |
+| `Diamonds` | The diamonds inside the block, `live` or `yours`. |
+| `Regenerate` | Rebuilds this block's live diamonds. Yours stay put. |
+| `Bake` | Makes every diamond in the block yours. The way out if a block does something unexpected. |
+| `Remove block` | Removes the block; its diamonds stay, as plain diamonds of yours, which behave exactly as hand-placed diamonds always have. |
+
+The Camera Director is new and has had little use on real scenes yet. If it
+misbehaves, `Bake` or `Remove block` gets back to ordinary diamonds, and it is
+worth reporting.
+
+---
+
+## Side-character inspector `[DERIVED from extrachar-inspector-v90]`
 
 **Appears when:** an added character is selected. The main character has its
 own inspector, below.
@@ -1268,7 +1688,7 @@ asks for a roof-to-roof move, that is the honest answer.
 
 ---
 
-## Main character inspector `[DERIVED from char-inspector-v44]`
+## Main character inspector `[DERIVED from char-inspector-v45]`
 
 **Appears when:** the main character's bounding boxes are being edited.
 
@@ -1279,17 +1699,17 @@ asks for a roof-to-roof move, that is the honest answer.
 | `Grow All Boxes` | Expands every box at once by a single amount. |
 | `Box Size` | Size of the selected box. |
 | `Extend Sides` | Extends the box sideways. |
-| `Box Color` | Colour of the box. |
+| `Box Color` | Color of the box. |
 | `Label` | Short label shown on the box. |
 | `Description` | Details for this region. Goes into the JSON. |
 | `Joint Boxes: On` / `Off` | Per-joint boxes. |
 | `Joints in this group` | Which joints a group contains. |
-| `Color` | Group colour. |
+| `Color` | Group color. |
 | `Delete Group` | Removes the group. |
 
 ---
 
-## Hand and joint inspector `[DERIVED from inspector-v60]`
+## Hand and joint inspector `[DERIVED from inspector-v61]`
 
 **Appears when:** any character bone handle is selected. What it shows depends
 on which bone.
@@ -1336,12 +1756,12 @@ and no viewport picking; placement is numeric only.
 
 | control | what it does |
 |---|---|
-| `Move` `X` `Y` `Z` | Position in world centimetres. |
+| `Move` `X` `Y` `Z` | Position in world centimeters. |
 | `Rotate` `X` `Y` `Z` | `X` is pitch, tipping the cloud forward and back. `Y` is yaw, spinning it around the set. `Z` is roll, banking it. The tooltips carry the cinematography names. |
-| `Scale ×` | Scales the whole cloud. Roughly `100` converts SHARP metres to Mixamo centimetres. |
+| `Scale` | Scales the whole cloud. Roughly `100` converts SHARP meters to Mixamo centimeters. |
 | `Remove Splat` | Removes **this** splat. Other splats stay. |
 
-The panel notes that the backdrop only appears in colour and pose captures.
+The panel notes that the backdrop only appears in color and pose captures.
 
 ---
 
@@ -1361,12 +1781,11 @@ probably right. Treat them as slightly less certain than the rest.
 
 1. In ComfyUI, add the **`On-Set Studio`** node.
 2. Press **`Open On-Set UI`** on that node. The editor opens in a new tab.
-3. The editor opens on the **`SCENE`** tab, mostly greyed out. This is normal.
+3. Open the **`CHARACTER`** tab (03) on the left. It opens on its `Cast` page.
 4. Press **`Import FBX…`** and choose a Mixamo-rigged FBX.
-5. Press the **`Off`** button at the top right of the Scene panel. It becomes
-   **`On`**.
+5. Under `Mixamo`, press the **`Off`** button. It becomes **`On`**.
 
-The figure appears and the Scene tab comes to life.
+The figure appears.
 
 **If there is no FBX to import:** the user downloads one free from
 mixamo.com with an Adobe account. `X Bot` and `Y Bot` are the recommended
@@ -1381,11 +1800,11 @@ and says so. It is not an error.
 
 ## Recipe: build a set
 
-**Prerequisite:** none. The Environment tab works with no character loaded.
+**Prerequisite:** none. The ENVIRONMENT tab works with no character loaded.
 
-1. Open the **`ENVIRONMENT`** tab.
+1. Open the **`ENVIRONMENT`** tab (02).
 2. Add geometry: **`Box`**, **`Sphere`**, **`Cylinder`**, **`Cone`**,
-   **`Plane`** or **`Plate`** from the `Add Shape` section, or
+   **`Plane`**, **`Plate`** or **`Ground`** from the `Add Shape` section, or
    **`Import Mesh…`** for your own FBX, OBJ or GLB.
 3. Select an object, in the viewport or from the `Objects` list. Its inspector
    opens on the right edge.
@@ -1393,7 +1812,7 @@ and says so. It is not an error.
    cycles Move, Rotate, Scale**. The numeric fields can be typed into or
    scrub-dragged.
 5. **Write a `Description`.** This goes into the exported JSON and is how a
-   downstream model is told what a grey box represents. Leaving it blank
+   downstream model is told what a gray box represents. Leaving it blank
    exports an unnamed box.
 6. Turn on **`Stage Box`** if the set needs bounding. It draws floor, walls
    and ceiling as guide grids, sized by its `width`, `depth` and `height`
@@ -1405,7 +1824,8 @@ and says so. It is not an error.
 consistently.
 
 **If an object cannot be found in a large set:** select it in the `Objects`
-list, then press **`Bring to camera`** in its inspector.
+list, or in the SCENE tab's `Everything` page, then press
+**`Bring to camera`** in its inspector.
 
 ---
 
@@ -1419,7 +1839,7 @@ list, then press **`Bring to camera`** in its inspector.
 3. Click the ground where the character should go. Each click drops a mark.
 4. Press **`Done`** to leave placement mode.
 5. Select a mark to set its **`Facing`**, its **`Action`**, and any
-   **`Interact`** behaviour.
+   **`Interact`** behavior.
 6. Press **`🎬 Perform`**. Motion is generated that walks the marks.
 
 **Marks sit on the ground plane.** They cannot be given their own height, so a
@@ -1496,7 +1916,7 @@ expected rather than broken.
 4. Press **`⚡ Generate`**. It shows `Generating…` while it works.
 5. The clip arrives and can be used like any other block.
 
-**Describe mechanics, not genre.** ARDY was trained on behaviour
+**Describe mechanics, not genre.** ARDY was trained on behavior
 descriptions. "Rises onto the balls of the feet, one leg extended behind, arms
 overhead, turns slowly" works. Naming a dance style does not, because styles
 it was not trained on will not appear however they are named.
@@ -1513,7 +1933,7 @@ out of memory after a generation.
 
 **Prerequisite:** something to point at.
 
-1. Open the **`GRIP`** tab.
+1. Open the **`GRIP`** tab (05).
 2. Press **`+ New Shot`**. The dropdown beside it picks the module the shot
    starts with; leave it on camera.
 3. Press **`+ Track Point`**. A diamond appears in front of the subject at the
@@ -1522,7 +1942,7 @@ out of memory after a generation.
 5. Press **`+ Track Point`** again for the next position, and move it.
 6. Select a diamond. Its inspector opens on the right edge.
 7. Set **`Arrives at (s)`** so the timing is right.
-8. Set **`Aim`**: `Path`, `Joint`, `Object`, `Manual` or `Main`.
+8. Set **`Aim`**: `Path`, `Joint`, `Compose`, `Object`, `Manual` or `Main`.
 9. Set **`Roll`**, **`Spin`** and **`Lens`** if the shot needs them.
 10. Set a **`Transition (arriving)`** if the move should ease rather than
     snap. Nothing eases unless you ask.
@@ -1535,9 +1955,40 @@ reads as a move.
 set the points to **`Keyframe`** rather than **`Track point`**. Same controls,
 same timing, no travel.
 
+**To keep a face on a third of the frame rather than dead center**, use
+**`Compose`** aim instead of `Joint`.
+
+**To turn one leg into a push, pull or arc**, select the diamond it arrives at
+and use **`Insert move…`** in its `Transition (arriving)` section.
+
 **Only the active shot's rail and diamonds are drawn.** Every shot's cameras
 and lights stay visible. **Click another shot's camera in the viewport to
 switch to that shot.**
+
+---
+
+## Recipe: let the Camera Director build a move
+
+**Prerequisite:** a shot (GRIP tab), and a character to frame.
+
+1. Open the **`GRIP`** tab (05) and make the shot active.
+2. Put the playhead where the move should start.
+3. In the **`Camera Director`** section, pick the move from the preset
+   dropdown (for example `Slow push` or `Arc on a turn`) and who it frames.
+4. Press **`+ Add block`**. The block takes that stretch of the shot and
+   places its diamonds.
+5. Click the block to open its window on the right edge. Set the shot size at
+   each end under **`Framing`**, and tie **`Starts`** and **`Lands`** to a
+   time, a story beat, a mark or an act under **`When`**.
+6. Shape the speed with **`Balance`** and **`Overshoot`**, and add an
+   operator's feel with **`Lag`** and **`Dead zone`**.
+
+**Retiming the animation or moving a beat moves the block with it.** Diamonds
+it made are `live` and get rebuilt; drag one and it becomes `yours`, and the
+block leaves it alone.
+
+**If a block does something unexpected:** **`Bake`** makes every diamond
+yours, or **`Remove block`** leaves its diamonds as plain diamonds.
 
 ---
 
@@ -1563,8 +2014,8 @@ from.
 
 **The fast way:**
 
-1. Open the **`GRIP`** tab.
-2. Choose whose face frames the setup.
+1. Open the **`LIGHTING`** tab (04) and turn to its **`Lights`** page.
+2. Pick a preset and choose whose face frames the setup.
 3. Press **`Build`**. A classic portrait or cine setup is placed around that
    face.
 4. Press **`⇄ Mirror`** to flip the preset lights across the face plane.
@@ -1574,23 +2025,50 @@ Hand-placed lights are untouched. `⇄ Mirror` also moves preset lights only.
 
 **By hand:**
 
-1. Press **`+ 🔦 Spot`**, **`+ 💡 Point`** or **`+ ◐ Bounce`**.
-2. Press **`Select`** on a light to arm its gizmo and open its inspector.
+1. On the same page, press **`+ 🔦 Spot`**, **`+ 💡 Point`** or
+   **`+ ◐ Bounce`**.
+2. Click the light's name in the list to arm its gizmo and open its
+   inspector.
 3. Set **`Intensity`**, **`Cone (°)`**, **`Range`**, **`Modifier`** and
    **`Aim`**.
 
-**For a realistic dark scene**, open **`SETTINGS`** and set
-**`Lighting: Manual`**. That turns off the neutral studio fill so placed
-lights are the only illumination. **`Kill House Lights`** goes further and
-kills the wash and the fill together.
+**Lights that should move with the camera** go on the camera's rail instead:
+GRIP tab, `Modules`, `+ Add`.
+
+**For a realistic dark scene**, on the LIGHTING tab's **`Stage & Sun`** page
+set **`Lighting`** to **`Manual`**. That turns off the neutral studio fill so
+placed lights are the only illumination. **`Kill House Lights`** goes further
+and kills the wash and the fill together.
 
 **If a bounce board is not glowing**, it is not being hit. Watch the
 **`Catching`** number in its inspector while moving the board or the light.
 Below about `0.15` it says `too little; board is dark`.
 
 **If shadows land at the wrong height with imported terrain**, turn
-**`Ground Shadows: Off`** in Settings. The catcher plane sits at the stage
-floor, which is not where imported terrain is.
+**`Ground Shadows: Off`** on the `Stage & Sun` page. The catcher plane sits at
+the stage floor, which is not where imported terrain is.
+
+---
+
+## Recipe: light with the sun
+
+**Prerequisite:** none, though a camera shot makes the aim meaningful.
+
+1. Open the **`LIGHTING`** tab (04), **`Stage & Sun`** page, or flip **`Sun`**
+   on the status strip.
+2. Press **`Sun: Off`** so it reads **`Sun: On`**. The house lights park.
+3. Aim it: one of **`Front`**, **`Left`**, **`Right`**, **`Back L`**,
+   **`Back R`**, or type **`From cam°`** and **`Height°`**. Or click the amber
+   sun marker in the viewport and move it with the gizmo.
+4. Set the fill with **`Sky`** and **`Sky colour`**.
+5. If the shadows are soft or crawl through a camera move, raise
+   **`Shadow detail`** or set **`Shadow area`** to **`Around the action`**.
+
+**For an indoor set**, pick a scene spot or point light under **`Key light`**
+instead of `Sun`. The light passes then use that light.
+
+**The sun passes** are picked in the OUTPUT tab: each Output's list has them
+under `Sun and shadow`.
 
 ---
 
@@ -1665,20 +2143,75 @@ appears in the list instead of needing to be located and loaded each time.
 
 ---
 
+## Recipe: put a filmed actor into a set
+
+**Prerequisite:** a green or blue screen clip, and the footage tools installed
+(the README's "Optional: footage tools"). The Sun on, or a Key light picked,
+for the Actor card to show. **[order inferred for the editor steps]**
+
+In ComfyUI:
+
+1. **`On-Set Studio -- CorridorKey: Key a Clip`.** Set `clip_path`,
+   `input_colour` (what the camera recorded), and `output` to
+   `EXR, linear (for compositing)`. Run it.
+2. **`On-Set Studio -- COLMAP: Solve Camera`.** Wire the keyer's
+   `result_folder` into `ck_result_folder`. Leave `lens_mm` at 0 if the lens
+   is unknown. Run it, and read the verdict on the report's first line.
+3. **`On-Set Studio -- Plate Cache`**, with `video_path` set to the solve
+   folder's `images` folder, so the footage can sit behind the set.
+4. **`On-Set Studio -- Actor Card Bake`.** Wire the keyer's `result_folder`
+   into `ck_result_folder` and give it a `name`. Run it.
+5. Optional: **`On-Set Studio -- Body Track`** on that card, for a stand-in
+   body. For several people, see the Body Track node above.
+
+In the editor:
+
+6. **`FOOTAGE`** tab (06), `Camera` page: press **`Load solve.json…`** and
+   pick the `solve.json` from the solve folder.
+7. Under that solve, pick the baked plate under **`Footage`** and press
+   **`Look through`**. Build the set on the cyan **`Points`**.
+8. If the floor is tilted, use **`From the floor dots`**, or set **`Level`**
+   by hand.
+9. `Actor` page: pick the bake under **`Actor card (his shadow)`** and press
+   **`On`**.
+10. Optional: pick the body track under
+    **`Stand-in body (his shadows and light)`** and press **`On`**. Turn **`Body: shown`** on to check the fit,
+    and use **`Grow`** and **`Head grow`** for clothes and gear.
+11. In the OUTPUT tab, pick the passes you need from the `Sun and shadow`
+    and `Stand-in body (filmed actor)` groups, and send.
+
+**If the scale is wrong** (the set too big or small against him), set
+**`Actor height`**, or type a number into **`Typed scale`**. With stand-in
+bodies loaded, the bodies set the scale by themselves; the `Scale:` line says
+which ruler is in use.
+
+**Known limits worth saying:** the footage work has been tested on one shot so
+far; a leg hidden behind the other can be lost for a few frames; stepping onto
+a box or step is not handled yet.
+
+---
+
 ## Recipe: choose what gets sent, and send it
 
-1. Open the **`SETTINGS`** tab.
-2. Under `Image Size`, pick a **`Model Target`**, or set the size by hand.
-3. Under **`ComfyUI Outputs`**, set each of the four slots:
-   - the **map** it carries, from the dropdown;
+1. Open the **`OUTPUT`** tab (07).
+2. On the **`Frame`** page, under `Image Size`, pick a **`Model Target`**, or
+   set the size by hand.
+3. On the **`Passes`** page, under **`ComfyUI Outputs`**, set each of the four
+   slots:
+   - the **map** it carries, from the dropdown (the line under it says what
+     the pass is for);
    - **`Frame`** for one image at the playhead, or **`Video`** for every frame
      of the range.
 4. **Set unused slots to `None: output disabled`.**
-5. Press **`Send to ComfyUI`**, from the Scene tab or the Timeline.
+5. Press **`SEND TO COMFYUI`** at the top of the window.
 6. The editor renders. A sequence renders every frame from the start, one at a
    time. **`STOP SENDING`** cancels it.
 7. In ComfyUI, press **`Run`**. Nothing happens on the ComfyUI side until you
    do.
+
+**If the send stops with a message**, an output is set to a pass that would be
+blank. The message says which and where to fix it; the same reason shows in
+amber under that slot.
 
 **Still or sequence is per slot, not global.** One slot can carry a single
 reference frame while another carries the full move.
@@ -1701,25 +2234,35 @@ node.
 
 ## Recipe: save and reload work
 
-**To save everything:** open the **`SCENE`** tab, go to
-`Ground Plan: Save Scene`, type a name, and press **`Save New`**. With a plan
-already loaded that button reads **`Save`** and writes back over it. **`Save
-As`** always saves under the typed name, which is how you branch instead of
-overwrite.
+**To save everything:** open the **`SCENE`** tab (01), `Save` page, `Ground
+Plan`.
 
-A saved scene is called a **ground plan**. It contains the set, the
-characters, the animation, the shots and the lighting.
+- With nothing saved open, press **`Save as Stage...`** and type a name. That
+  saves the set as a **Stage**.
+- For a shot of its own on that set, with the Stage open, stage the shot and
+  press **`New Scene...`**. Later, **`Save Scene`** saves only what that shot
+  changes.
+- With a Stage open, **`Save Stage`** saves over it (every Scene on it picks
+  up the change); with a Scene open, **`Save Scene`** saves over the Scene.
+- To branch, use **`Copy`** on a row in the list, or **`Save as new
+  Stage...`**.
+
+To reload, click a row in the list and press **`Open`**.
+
+A saved plan contains the set, the characters, the animation, the shots, the
+Camera Director blocks, story beats, lighting, camera solves and footage
+settings.
 
 **`Save Anim` is not this.** It saves only the animation currently on the
 model, with no set, lights or camera.
 
-**`Save` / `Load` under Pose is not this either.** That writes the current
-bone positions to a JSON file, for custom poses. Saved poses do not work in
-the timeline.
+**`Save` / `Load` under Pose (CHARACTER tab, Cast page) is not this either.**
+That writes the current bone positions to a JSON file, for custom poses.
+Saved poses do not work in the timeline.
 
 **Save often.** Undo does not cover every action, and pressing it can undo
 something other than the thing just done.
 
 **If a reloaded plan reports missing files**, a `Missing Files` block appears
-in the Scene tab. Press **`Locate…`** to point at each file, then **load the
+in the SCENE tab. Press **`Locate…`** to point at each file, then **open the
 plan again**. Locating alone does not place them.

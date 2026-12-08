@@ -98,6 +98,14 @@ Drop in a photograph or a plate and solve the camera to it, so your staged
 scene sits in a real location at a real depth, with the lens and camera height
 that location implies.
 
+**Bring in real footage**
+Solve the real camera of a filmed clip, key the actor, and he stands in your
+virtual set: a card that lines up with the footage through the solved camera,
+and a tracked 3D body behind it, so his shadows, contact and light come from a
+real shape. Several people on one card each get their own. It all lives in the
+**FOOTAGE** tab, and every outside tool it uses is optional (see
+[Optional: footage tools](#optional-footage-tools)).
+
 **Shoot against green (or blue, or black, or white)**
 Built-in backdrop modes for clean keying and compositing downstream, in the
 color that suits your pipeline.
@@ -110,6 +118,10 @@ color that suits your pipeline.
 Rig-mounted light modules, classic portrait lighting presets, physical bounce
 reflectors with real incident-light behavior, and beam-shaping modifiers. Light
 that behaves like light, not a prompt asking for "cinematic lighting."
+
+Outdoors, one **sun** lights and shadows the whole set, with a sky fill; aim it
+from the camera or move its marker in the viewport. Indoors, any spot or point
+light can be the key instead.
 
 **Work the camera**
 A track-based camera rig. Lay a track, drop trackpoints along it, and the
@@ -129,16 +141,24 @@ Each of those is optional and set per trackpoint, with a curve and a duration
 in seconds. Nothing is eased unless you ask for it.
 
 A trackpoint can also be a **keyframe**: same time, same controls, but it holds
-position instead of travelling. Stack a few and you have a locked-off camera
+position instead of traveling. Stack a few and you have a locked-off camera
 that pans, rolls, and changes lens on a timeline without moving an inch.
 
 Multiple cameras per shot, mounted anywhere, including on each other, with a
-view finder that switches between them. A head-tracking and eyeline system
-keeps your subject's gaze where you want it.
+view finder that switches between them, and pops out to a second monitor. A
+head-tracking and eyeline system keeps your subject's gaze where you want it.
+
+**Or let the Camera Director build the move**
+Pick a move by its film name (slow push, arc on a turn, over the shoulder, push
+past and more), say who it frames and how big, and it places and times the
+trackpoints for you, with one speed curve for the whole move. Tie its ends to
+story beats or an actor hitting a mark, and it follows when the animation is
+retimed. Any trackpoint you touch becomes yours.
 
 **Send it to ComfyUI**
 One button pushes the whole payload, every pass and every JSON structure,
-straight into your ComfyUI workflow.
+straight into your ComfyUI workflow. Every output says what it is for, and a
+pass that would come out blank says why before you send.
 
 ---
 
@@ -193,6 +213,11 @@ masking and compositing. No re-registration, no drift.
   regional masking
 - **OpenPose skeletons**, see below
 - Gaussian-splat masks for true character-vs-backdrop occlusion
+- **Light passes**: sun shadow, sun light, the actor's shadow alone, and a lit
+  reference ball, from the sun or a key light
+- **Passes from a filmed actor**: his contact shadow on the set, the set's
+  shadows on him, his own shadow, how he faces the sun, normals and a
+  silhouette, all from his tracked stand-in body
 
 **Data**
 - **BBOX data**, bounding boxes projected into frame space for the models and
@@ -200,7 +225,10 @@ masking and compositing. No re-registration, no drift.
   follow the subject as it moves, and you control what gets boxed: the whole
   character, or specific regions you care about. Nothing to draw by hand.
 - **Structured JSON**, per-character, environment, scene, and pose data, with
-  cinematographic scaffolding (depth planes, motivated light sources, framing)
+  cinematographic scaffolding (depth planes, motivated light sources, framing).
+  A second layout, **H3 Shot Data**, is built for MiniMax H3: the cast and
+  their actions with times, the camera's beats, and a per-frame record of
+  where everyone lands on screen.
 
 ### About the pose output
 
@@ -222,20 +250,17 @@ ComfyUI already speaks. No trade.
    `...\ComfyUI\custom_nodes\ComfyUI-On-Set-Studio\`.
 2. Restart ComfyUI. The **On-Set Studio** node appears in your node list, with
    an **Open On-Set UI** button that launches the editor in a new browser tab.
-3. Add a character (below), then switch it on.
+3. Add a character (below), then switch it on in the **CHARACTER** tab.
 
 The editor ships prebuilt, so there's nothing to compile and no Node.js
 required.
 
-> **Read this before you decide it's broken.** The editor opens on the
-> **Scene** tab and most of it is greyed out. That's expected: it stays that
-> way until a character is loaded *and* switched on. Import an FBX, then press
-> the **Off** button at the top right of the Scene panel so it reads **On**.
-> The figure appears and the tab comes to life.
->
-> The ground grid and the green screen backdrop are behind the same switch.
-> The **Environment** tab is the exception, and works with no character at all,
-> so you can start building a set immediately if you'd rather.
+> **No figure yet? That's expected.** The character is switched on in the
+> **CHARACTER** tab, on its **Cast** page: press **Import FBX…** (or use a
+> model already in the `models` folder), then press **Off** under **Mixamo**
+> so it reads **On**. The figure appears. Until then, Pose and Characters on
+> that page stay grayed out; everything else, the set, the grid and the
+> backdrops included, works with no character at all.
 >
 > A 404 for a model file in the browser console on a fresh install is also
 > expected. The editor looks for a character, doesn't find one, and says so.
@@ -287,7 +312,7 @@ Y Bot and anything from Mixamo's auto-rigger at default proportions are.
 
 Only regenerate it if your character has **non-standard proportions**, such as
 a converted Unreal or Blender rig. Retargeting reads the hips height from that
-file to convert ARDY's metres into your rig's centimetres, so a mismatch makes
+file to convert ARDY's meters into your rig's centimeters, so a mismatch makes
 the character stride wrong, hover or sink. To regenerate: load your character
 at a **fresh T-pose** (reload the editor if you've been posing), open the
 browser console, run `copy(ipDumpRestPose())`, and paste the result over
@@ -305,13 +330,102 @@ Leave it running. The editor will find it on port 8765, and motion generation
 becomes available in the timeline. The bridge frees its VRAM on request, so
 ComfyUI can have the GPU back between generations.
 
-### The other two nodes
+### Optional: footage tools
 
-Three nodes ship with this repo, all under the **On-Set Studio** category, so
-one search in the Add Node menu finds the set.
+For working from a real green screen shot: solve the real camera, then stand
+the keyed actor in your set so he casts his own shadow. Skip this if you
+build every shot from scratch. **Nothing else in On-Set Studio needs it.**
+Without these tools installed the nodes still appear and the editor works as
+normal; a footage node only says what is missing when you run it.
+
+Four nodes ship for this, under **On-Set Studio > Footage** in the Add Node
+menu:
+
+- **On-Set Studio -- CorridorKey: Key a Clip** keys the clip with
+  [CorridorKey 2.0](https://github.com/nikopueringer/CorridorKey2.0). It keys
+  once and saves the result; the same clip and settings again reuse it.
+- **On-Set Studio -- CorridorKey: Load Result** reads a saved key back as
+  IMAGE + MASK.
+- **On-Set Studio -- COLMAP: Solve Camera** works out where the real camera
+  was on every frame, from the markers, floor and walls, with the actor
+  masked out.
+- **On-Set Studio -- Actor Card Bake** writes the keyed actor into the plate
+  cache, for the editor's Actor card.
+
+**What they need.** Each is a separate install, in its own folder, so none
+of them touches ComfyUI's own Python packages.
+
+**1. ffmpeg and ffprobe on PATH.** All four nodes read video through them.
+In a new terminal, `ffmpeg -version` and `ffprobe -version` should both
+answer.
+
+**2. CorridorKey 2.0**, for keying. You need an NVIDIA RTX 30-series card or
+newer. From the folder you want it in (the node expects
+`C:\dev\CorridorKey2.0` unless you change `corridorkey_folder`):
+
+```bat
+cd C:\dev
+git clone https://github.com/nikopueringer/CorridorKey2.0
+cd CorridorKey2.0
+python -m venv venv
+venv\Scripts\activate
+pip install torch==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cu128
+pip install -r requirements.txt
+python scripts/download_weights.py
+```
+
+The weights are about 5 GB. CorridorKey 2.0 has its own license, separate
+from On-Set Studio's; read its `LICENSE` before using it for a company.
+
+**3. COLMAP**, for the camera solve. It runs on the CPU, through pycolmap, in
+a venv of its own (the node expects `C:\dev\COLMAP` unless you change
+`colmap_folder`):
+
+```bat
+mkdir C:\dev\COLMAP
+cd C:\dev\COLMAP
+python -m venv venv
+venv\Scripts\python -m pip install pycolmap==4.2.1 numpy
+```
+
+The solve was tested with pycolmap 4.2.1. A newer one may work, but that is
+the version known to.
+
+**4. Optional: ComfyUI-RMBG**, for an automatic first-frame hint. With it,
+**Key a Clip**'s `hint` setting `SAM3, first frame` marks what to keep from
+the words in `hint_prompt`. Without it, set `hint` to
+`none (CorridorKey picks the subject)` or wire your own `hint_mask`.
+
+**The order of a run:**
+
+1. **CorridorKey: Key a Clip.** Set `clip_path`, `input_colour` (what the
+   camera recorded; S-Log3 is converted to linear light first) and `output`.
+   Choose `EXR, linear (for compositing)` if you want an Actor card later.
+2. **COLMAP: Solve Camera.** Wire `result_folder` from the keyer into
+   `ck_result_folder`. Its report's first line is the verdict: GOOD, USABLE or
+   POOR. The solve is saved under ComfyUI's `output\colmap\` folder.
+3. **On-Set Studio -- Plate Cache**, with `video_path` set to the solve
+   folder's `images` folder, so the footage can sit behind the set.
+4. **Actor Card Bake**, if you want the actor in the set: wire the keyer's
+   `result_folder` into `ck_result_folder` and give it a `name`.
+5. In the editor, open the **FOOTAGE** tab. On the Camera page, under
+   **Camera Solve**, press **Load solve.json…** and pick the `solve.json`
+   from the solve folder, then pick the baked footage under **Footage**. On
+   the Actor page, pick the bake under **Actor card**.
+
+**On-Set Studio -- Body Track** builds the **Stand-in body** from the Actor
+card's frames. It needs a ComfyUI recent enough to include SAM 3D Body, with
+its model in `models/detection`.
+
+### The nodes
+
+Ten nodes ship with this repo, all under the **On-Set Studio** category, so one
+search in the Add Node menu finds the set. You only need the first; the rest
+are there when a job calls for them.
 
 - **On-Set Studio** is the main node. It carries the four image slots, the
-  JSON outputs, and the **Open On-Set UI** button. This is the one you need.
+  JSON outputs, the **Open On-Set UI** button, and **Check last send**, which
+  shows what the last send delivered.
 - **On-Set Studio -- Scene Data** hands you the shot's numbers as typed
   sockets: `fps`, `frame_count`, `duration`, in and out frames, width, height,
   aspect. `frame_count` wires straight into a latent video node, and `fps` is a
@@ -320,19 +434,38 @@ one search in the Add Node menu finds the set.
   of stills into a plate the editor can use as a backdrop. Run it once, then
   pick the baked clip from the plate's panel inside the editor.
 
+For real footage (see [Optional: footage tools](#optional-footage-tools)):
+
+- **On-Set Studio -- CorridorKey: Key a Clip** and **CorridorKey: Load
+  Result** key a green or blue screen clip.
+- **On-Set Studio -- COLMAP: Solve Camera** solves the real camera.
+- **On-Set Studio -- Actor Card Bake** writes the keyed actor out for the
+  editor's Actor card.
+- **On-Set Studio -- Body Track** tracks the actor's 3D body for the stand-in
+  body, and **On-Set Studio -- Card Frames** hands the card's frames to SAM 3
+  when there are several people.
+- **On-Set Studio -- Sapiens2 (normals and parts)** gives the real actor's
+  normals and body-part masks, with the ComfyUI-Sapiens2 pack.
+
 Which map rides which of the four image slots is decided in the editor's
-Settings tab, not on the node. The socket count and order never change, so a
+**OUTPUT** tab, not on the node. The socket count and order never change, so a
 saved workflow doesn't break when you change the routing.
 
 ---
 
 ## Requirements
 
-- A working [ComfyUI](https://github.com/comfyanonymous/ComfyUI) install
+- A working [ComfyUI](https://github.com/comfyanonymous/ComfyUI) install.
+  1.1.0 was tested on ComfyUI 0.45.0. The Body Track and Sapiens2 nodes use
+  parts of ComfyUI's own code (its SAM 3D Body support), so an older ComfyUI
+  may not have them and a much newer one may have changed them.
 - A reasonably modern GPU, since this is a real-time 3D editor running in a
   browser
 - A Mixamo-rigged FBX character (see above)
 - *Optional:* additional VRAM if you want to run ARDY motion generation
+- *Optional:* for real footage, CorridorKey 2.0 (an NVIDIA RTX 30-series card
+  or newer), COLMAP through pycolmap, and ffmpeg (see
+  [Optional: footage tools](#optional-footage-tools))
 
 ---
 
@@ -367,7 +500,7 @@ want them, say so and I'll make them.
 
 ## Status
 
-**Version 1.0.0.** On-Set Studio is in active development and moving fast. It's
+**Version 1.1.0.** On-Set Studio is in active development and moving fast. It's
 a working toolset built by one person (hi), not a finished commercial product.
 Expect sharp edges, and expect it to keep growing.
 
@@ -418,7 +551,19 @@ Mixamo is a service of Adobe Inc. On-Set Studio works with Mixamo-rigged
 characters but is not affiliated with, endorsed by, or sponsored by Adobe. No
 Adobe assets are distributed with this project.
 
-The full list of bundled third-party components and their licences is in
+The optional footage tools build on other people's work, none of it
+distributed with On-Set Studio:
+[**CorridorKey 2.0**](https://github.com/nikopueringer/CorridorKey2.0) by
+Corridor Digital, published by Niko Pueringer, does the keying, under its own license (the Corridor Key
+Licence);
+[**COLMAP**](https://github.com/colmap/colmap) (ETH Zurich and UNC Chapel
+Hill, new BSD license) does the camera solve; and Meta's **SAM 3D Body**,
+**SAM 3** and **Sapiens2** do the body tracking, the people and the
+normals and body parts, through ComfyUI and the ComfyUI-Sapiens2 pack. On-Set
+Studio is not affiliated with, endorsed by, or sponsored by Corridor Digital
+or Meta.
+
+The full list of bundled third-party components and their licenses is in
 [NOTICE](NOTICE.md).
 
 ## License
@@ -426,8 +571,8 @@ The full list of bundled third-party components and their licences is in
 On-Set Studio is © 2026 Dan Oravasaari, all rights reserved, and is
 distributed as a compiled build. See [LICENSE](LICENSE).
 
-Anything you make with it is yours. The licence restricts the software, not its
+Anything you make with it is yours. The license restricts the software, not its
 output.
 
-Portions derive from 3D Openpose Editor and remain under the MIT licence. See
+Portions derive from 3D Openpose Editor and remain under the MIT license. See
 [LICENSE-open-pose-editor](LICENSE-open-pose-editor).

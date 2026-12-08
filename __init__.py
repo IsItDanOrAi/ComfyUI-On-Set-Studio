@@ -1,4 +1,4 @@
-"""On-Set Studio — wraps the browser pose/scene editor as a node.
+"""On-Set Studio: wraps the browser pose/scene editor as a node.
 
 The editor (built with Vite) is served at /on-set-studio/app/ ;
 its "Send to ComfyUI" button POSTs the full payload (images + multi-subject
